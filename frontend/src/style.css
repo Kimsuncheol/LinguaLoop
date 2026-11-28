@@ -621,6 +621,7 @@ h2 {
 }
 .language-card-name { font-size: clamp(17px, 3vw, 24px); font-weight: 650; }
 .view.expression-list { padding-top: 16px; --lesson-card-gap: 22px; }
+.expression-list > .skeleton-view { padding-top: 0; }
 .expression-list.loading-more > .lesson-grid { margin-bottom: 0; }
 .expression-list > .lesson-grid + .skeleton-view { padding-top: var(--lesson-card-gap); }
 .expression-list > .lesson-grid + .skeleton-view > .lesson-grid { margin-top: 0; }

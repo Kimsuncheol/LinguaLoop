@@ -140,6 +140,25 @@ test("expression list bottom-right button returns to top and stays out of lesson
   await expect(button).toHaveCount(0);
 });
 
+test("the first skeleton and loaded card start at the same position below the subtitle", async ({ page }) => {
+  await fixture(page);
+  let release = () => {};
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/lessons?**", async (route) => {
+    await pending;
+    await route.fulfill({ json: { items: [lesson("first")], nextOffset: null } });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  const skeleton = page.locator(".skeleton-card").first();
+  await expect(skeleton).toBeVisible();
+  const placeholder = await skeleton.boundingBox();
+  release();
+  const card = page.locator(".lesson-card").first();
+  await expect(card).toBeVisible();
+  expect((await card.boundingBox())?.y).toBe(placeholder?.y);
+});
+
 test("expression list scroll loads both languages and pauses on pagination errors", async ({ page }) => {
   await fixture(page);
   const requests: string[] = [];
