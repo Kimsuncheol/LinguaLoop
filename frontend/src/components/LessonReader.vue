@@ -1,11 +1,38 @@
 <script setup lang="ts">
 import { t } from "../services/appLanguage";
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import LessonMeaning from "./LessonMeaning.vue";
 import LessonDialogue from "./LessonDialogue.vue";
 import { vocabularyItems } from "../services/vocabulary";
+import { lessonShareText } from "../services/lessonShare";
 import type { Lesson } from "../services/lessons";
 const props = defineProps<{ lesson: Lesson }>();
+const sharedText = ref("");
+const shareStatus = ref("");
+const shareField = ref<HTMLTextAreaElement | null>(null);
+
+async function shareLesson() {
+  sharedText.value = "";
+  shareStatus.value = "";
+  const text = lessonShareText(props.lesson);
+  if (navigator.share) {
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    shareStatus.value = t("Lesson copied to clipboard");
+  } catch {
+    sharedText.value = text;
+    await nextTick();
+    shareField.value?.focus();
+    shareField.value?.select();
+  }
+}
 const wordItems = computed(() => vocabularyItems(props.lesson.words));
 const tab = ref("Expressions");
 const tabs = computed(() =>
@@ -96,6 +123,12 @@ function navigate(event: KeyboardEvent) {
     </h1>
     <p v-if="lesson.reading" class="reading" :lang="lesson.language">{{ lesson.reading }}</p>
     <p v-if="lesson.meaning" class="meaning" lang="ko">{{ lesson.meaning }}</p>
+    <button class="secondary" type="button" @click="shareLesson">{{ t("Share lesson") }}</button>
+    <p v-if="shareStatus" class="muted" role="status">{{ shareStatus }}</p>
+    <label v-if="sharedText" class="lesson-share-copy">
+      {{ t("Copy this lesson text") }}
+      <textarea ref="shareField" :value="sharedText" rows="6" readonly></textarea>
+    </label>
     <nav v-if="mobile" class="tabs section-chips" :aria-label="t('Lesson sections')">
       <a
         v-for="name in tabs"

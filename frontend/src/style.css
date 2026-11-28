@@ -638,6 +638,16 @@ h2 {
 .sidebar-lesson:focus-visible { outline-color: var(--card-highlight); }
 .sidebar-lesson span { color: var(--card-muted); font-size: 12px; }
 .reader-content { min-width: 0; }
+.lesson-share-copy { display: grid; gap: 8px; margin-top: 16px; }
+.lesson-share-copy textarea {
+  width: 100%;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  font: inherit;
+}
 .reader-content h1 { font-size: clamp(2rem, 4vw, 3.2rem); overflow-wrap: anywhere; }
 .reading { color: var(--muted); font-size: 15px; line-height: 1.7; overflow-wrap: anywhere; }
 .expression-block + .expression-block { border-top: 1px solid var(--border); padding-top: 24px; margin-top: 24px; }

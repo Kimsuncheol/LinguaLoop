@@ -1,8 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
+import type { Lesson } from "../src/services/lessons";
 async function fixture(
   page: Page,
   dialogue = "A Hello there.\nB Nice to see you.\nA Likewise.",
   translation = "A 안녕하세요.\nB 만나서 반가워요.\nA 저도요.",
+  overrides: Partial<Lesson> = {},
 ) {
   const lesson = {
     id: "formatted",
@@ -23,6 +25,7 @@ async function fixture(
     partial: false,
     sourceUrl: null,
     imageUrl: null,
+    ...overrides,
   };
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({ json: { id: "fixture", name: "Learner" } }),
@@ -40,6 +43,56 @@ async function fixture(
   await page.locator(".lesson-card").first().click();
   await expect(page.locator(".reader-content")).toBeVisible();
 }
+test("Share lesson sends every section as plain text even with its tabs hidden", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  const shares: ShareData[] = [];
+  await page.exposeFunction("recordShare", (payload: ShareData) => { shares.push(payload); });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", {
+      value: (window as unknown as { recordShare: (payload: ShareData) => Promise<void> }).recordShare,
+    });
+  });
+  await fixture(page, undefined, undefined, {
+    reading: "pronunciation",
+    words: "greet 인사하다",
+    notes: ["Lesson note"],
+    expressions: [{
+      text: "Example expression",
+      reading: null,
+      meaning: null,
+      explanation: null,
+      examples: [{ text: "Example sentence", reading: null, meaning: "예문" }],
+    }],
+    sourceUrl: "https://example.com/lesson",
+    imageUrl: "https://example.com/lesson.png",
+  });
+  await expect(page.getByRole("tabpanel", { name: "Dialogue", includeHidden: true })).toBeHidden();
+  await page.getByRole("button", { name: "Share lesson", exact: true }).click();
+  await expect.poll(() => shares.length).toBe(1);
+  expect(Object.keys(shares[0]!)).toEqual(["text"]);
+  for (const part of [
+    "Nice to see you\npronunciation\n만나서 반가워요",
+    "Meaning\n첫 문장이다.",
+    "Examples\nExample expression\nExample sentence\n예문",
+    "Dialogue\nA: Hello there.\n안녕하세요.",
+    "Vocabulary\ngreet 인사하다\n\nLesson note",
+    "https://example.com/lesson.png",
+    "https://example.com/lesson",
+  ]) expect(shares[0]!.text).toContain(part);
+});
+
+test("Share lesson offers selectable text when sharing and clipboard are unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined });
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  await fixture(page);
+  await page.getByRole("button", { name: "Share lesson", exact: true }).click();
+  const field = page.getByRole("textbox", { name: "Copy this lesson text", exact: true });
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue(/Meaning[\s\S]*Dialogue/);
+});
+
 test("the complete Korean translation sits at the bottom of each bubble even with a missing OCR speaker", async ({ page }) => {
   await fixture(page,
     "A The trip was incredible. No phone service, just nature.\nSo you could relax, right? It sounds like the perfect escape.\nA It really was. I feel recharged. I'd go again.",
