@@ -46,9 +46,9 @@ test('UI language preserves course, source text and the open lesson', async ({ p
   await expect(page.getByRole('heading', { name: '일본어 표현', exact: true })).toBeVisible();
   await expect(page.locator('.lesson-card h2')).toHaveText('歯磨き粉を絞り出す');
   await expect(page.locator('.lesson-card .reading')).toHaveText('はみがきこを しぼりだす');
-  await page.locator('.lesson-card').click(); await expect(page.locator('.reader-content > h1')).toHaveText('歯磨き粉を絞り出す');
+  await page.locator('.lesson-card').click(); await expect(page.locator('.lesson-title-row > h1')).toHaveText('歯磨き粉を絞り出す');
   await settings(page); await page.locator('input[value=en]').check(); await page.goBack();
-  await expect(page.locator('.reader-content > h1')).toHaveText('歯磨き粉を絞り出す');
+  await expect(page.locator('.lesson-title-row > h1')).toHaveText('歯磨き粉を絞り出す');
   await expect(page.locator('.reader-content > .meaning')).toHaveText('치약을 짜내다');
   expect(requests).toEqual(['ja']);
   await page.getByRole('link', { name: 'LinguaLoop home', exact: true }).click(); await expect(page.locator('.language-card')).toHaveCount(3);

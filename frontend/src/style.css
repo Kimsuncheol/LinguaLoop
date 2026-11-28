@@ -186,12 +186,12 @@ a:focus-visible {
 }
 .bento-dots {
   display: grid;
-  grid-template-columns: repeat(3, 5px);
-  gap: 5px;
+  grid-template-columns: repeat(3, 4px);
+  gap: 3px;
 }
 .bento-dots > span {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
   background: currentColor;
 }
@@ -200,7 +200,7 @@ a:focus-visible {
   right: 0;
   top: calc(100% + 8px);
   z-index: 10;
-  width: 164px;
+  width: 148px;
   max-width: calc(100vw - 48px);
   padding: 6px;
   display: grid;
@@ -638,6 +638,20 @@ h2 {
 .sidebar-lesson:focus-visible { outline-color: var(--card-highlight); }
 .sidebar-lesson span { color: var(--card-muted); font-size: 12px; }
 .reader-content { min-width: 0; }
+.lesson-title-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.lesson-share-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--accent);
+}
+.lesson-share-button:hover { background: var(--surface-soft); }
 .lesson-share-copy { display: grid; gap: 8px; margin-top: 16px; }
 .lesson-share-copy textarea {
   width: 100%;

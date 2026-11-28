@@ -118,12 +118,24 @@ function navigate(event: KeyboardEvent) {
 </script>
 <template>
   <article class="reader-content" :aria-label="t('Lesson detail')">
-    <h1 tabindex="-1" :lang="lesson.language">
-      {{ lesson.expression || lesson.title || t("Lesson text unavailable") }}
-    </h1>
+    <div class="lesson-title-row">
+      <h1 tabindex="-1" :lang="lesson.language">
+        {{ lesson.expression || lesson.title || t("Lesson text unavailable") }}
+      </h1>
+      <button
+        class="lesson-share-button"
+        type="button"
+        :aria-label="t('Share lesson')"
+        :title="t('Share lesson')"
+        @click="shareLesson"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" />
+        </svg>
+      </button>
+    </div>
     <p v-if="lesson.reading" class="reading" :lang="lesson.language">{{ lesson.reading }}</p>
     <p v-if="lesson.meaning" class="meaning" lang="ko">{{ lesson.meaning }}</p>
-    <button class="secondary" type="button" @click="shareLesson">{{ t("Share lesson") }}</button>
     <p v-if="shareStatus" class="muted" role="status">{{ shareStatus }}</p>
     <label v-if="sharedText" class="lesson-share-copy">
       {{ t("Copy this lesson text") }}

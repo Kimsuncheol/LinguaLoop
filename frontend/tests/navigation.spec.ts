@@ -213,8 +213,8 @@ test("focused navigation headings have no frame in light and dark themes", async
     await page.emulateMedia({ colorScheme });
     await page.locator(".lesson-card").first().click();
     await detail(page);
-    await expect(page.locator(".reader-content > h1")).toBeFocused();
-    await expect(page.locator(".reader-content > h1")).toHaveCSS("outline-style", "none");
+    await expect(page.locator(".lesson-title-row > h1")).toBeFocused();
+    await expect(page.locator(".lesson-title-row > h1")).toHaveCSS("outline-style", "none");
     await page.goBack();
     await dashboard(page);
     await expect(page.locator(".view h1")).toBeFocused();
@@ -241,7 +241,7 @@ test("Back and Forward restore the dashboard, expression list, and lesson", asyn
   await dashboard(page);
   await page.goForward();
   await detail(page);
-  await expect(page.locator(".reader-content > h1")).toHaveText("first");
+  await expect(page.locator(".lesson-title-row > h1")).toHaveText("first");
 });
 
 test("reloading restores a lesson and redirects legacy practice entries to expressions", async ({ page }) => {
