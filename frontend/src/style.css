@@ -403,11 +403,18 @@ h2 {
   background: var(--feature-bg);
   color: var(--on-feature);
 }
-.conversation {
-  padding: 28px;
-  border-radius: 20px;
+.lesson-section {
+  border-top: 1px dashed var(--muted);
+  padding-block: 24px;
   line-height: 1.7;
 }
+.lesson-section-skeleton {
+  margin-top: 32px;
+  display: grid;
+  gap: 16px;
+}
+.lesson-section-skeleton .skeleton-subtitle { margin-top: 0; }
+.lesson-section-skeleton .skeleton:last-child { width: 65%; }
 .lesson-copy {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -425,7 +432,7 @@ h2 {
   gap: 20px;
   margin: 32px 0;
   padding-top: 24px;
-  border-top: 1px solid var(--border);
+  border-top: 1px dashed var(--muted);
 }
 .source-links a {
   font-size: 13px;
@@ -586,9 +593,6 @@ progress {
   .section-heading h1 {
     margin-bottom: 4px;
   }
-  .conversation {
-    padding: 22px;
-  }
   .focus-card {
     padding: 28px;
   }
@@ -691,7 +695,7 @@ progress {
   .section-chips { position: sticky; top: 0; z-index: 2; padding: 12px 0; background: var(--page); }
   .section-chips a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 12px 20px; border-radius: 30px; background: var(--surface-soft); color: var(--muted); font-size: 13px; text-decoration: none; }
   .section-chips a.active { background: var(--feature-bg); color: var(--on-feature); }
-  .lesson-section { margin-top: 24px; scroll-margin-top: 100px; }
+  .lesson-section { scroll-margin-top: 100px; }
 }
 @media (max-width: 800px) {
   .section-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -752,7 +756,6 @@ progress {
 .language-card,
 .lesson-card,
 .lesson-sidebar,
-.conversation,
 .focus-card,
 .welcome-preview,
 .language-option,
@@ -776,7 +779,7 @@ progress {
 .welcome-preview {
   --stripe-end: 24px;
 }
-:is(.language-card, .lesson-card, .lesson-sidebar, .conversation, .focus-card,
+:is(.language-card, .lesson-card, .lesson-sidebar, .focus-card,
     .welcome-preview, .language-option, .skeleton-card, .reader-skeleton-body)::before {
   /* Taper the stripe to zero at the top and bottom tangents. */
   content: "";
@@ -794,13 +797,4 @@ progress {
 }
 .lesson-card.featured {
   --stripe-color: var(--card-highlight);
-}
-.conversation :is(.muted, .reading, .translation) {
-  color: var(--card-muted);
-}
-.conversation :is(.translation, .expression-block + .expression-block) {
-  border-color: var(--card-border);
-}
-.conversation .vocabulary-list > li::marker {
-  color: var(--card-stripe);
 }

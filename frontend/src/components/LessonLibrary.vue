@@ -273,7 +273,10 @@ onUnmounted(() => {
           <span class="sr-only">{{ t("Loading lesson detail") }}</span>
           <div class="skeleton skeleton-heading" aria-hidden="true"></div>
           <div class="skeleton skeleton-subtitle" aria-hidden="true"></div>
-          <div class="skeleton reader-skeleton-body" aria-hidden="true"></div>
+          <div class="lesson-section lesson-section-skeleton" aria-hidden="true">
+            <div class="skeleton skeleton-subtitle"></div>
+            <div v-for="line in 4" :key="line" class="skeleton"></div>
+          </div>
         </div>
         <div v-else-if="detailError" class="error" role="alert">
           <button class="text-button" @click="back">{{ t(backLabel) }}</button>

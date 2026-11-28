@@ -78,7 +78,7 @@ const practice = (page: Page) =>
   ).toBeVisible();
 
 // All data and authentication are fixture responses; tests never contact providers.
-test("dashboard, lesson cards, and reader sections share a striped dark surface without a footer", async ({ page }) => {
+test("dashboard and lesson cards stay striped while reader sections use dashed dividers", async ({ page }) => {
   await fixture(page);
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
@@ -102,8 +102,11 @@ test("dashboard, lesson cards, and reader sections share a striped dark surface 
 
   await cards.first().click();
   const meaning = page.getByRole("region", { name: "Meaning", exact: true });
-  await expect(meaning).toHaveCSS("border-left-width", "5px");
-  await expect(meaning).toHaveCSS("background-color", "rgb(11, 22, 18)");
+  await expect(meaning).toHaveCSS("border-top-style", "dashed");
+  await expect(meaning).toHaveCSS("border-left-width", "0px");
+  await expect(meaning).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(page.getByRole("region", { name: "Dialogue", exact: true })).toHaveCSS("border-top-style", "dashed");
+  await expect(page.getByRole("region", { name: "Vocabulary", exact: true })).toHaveCSS("border-top-style", "dashed");
   await expect(footer).toHaveCount(0);
 });
 

@@ -129,7 +129,7 @@ function navigate(event: KeyboardEvent) {
       v-show="mobile || tab === section"
       :id="`lesson-section-${section}`"
       :key="section"
-      class="conversation lesson-section"
+      class="lesson-section"
       :role="mobile ? 'region' : 'tabpanel'"
       :aria-label="mobile ? t(section) : undefined"
       :aria-labelledby="mobile ? undefined : `tab-${section}`"

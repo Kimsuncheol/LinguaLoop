@@ -1,4 +1,4 @@
 {
-  "message": "Card stripes now taper to zero where the rounded corners meet the straight edges.",
-  "messageKo": "카드의 왼쪽 강조선이 둥근 모서리 끝에서 직선과 만나며 자연스럽게 사라져요."
+  "message": "Lesson details now use dashed dividers between sections for a cleaner reading layout.",
+  "messageKo": "레슨 상세 화면의 각 영역을 점선으로 나눠 더 편하게 읽을 수 있어요."
 }
