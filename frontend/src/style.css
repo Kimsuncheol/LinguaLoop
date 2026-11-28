@@ -666,7 +666,8 @@ progress {
 .expression-list .section-heading { align-items: flex-start; }
 .expression-list .section-heading h1 { margin-top: 0; }
 .reader-workspace { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; margin-top: 0; align-items: start; }
-.lesson-sidebar { padding: 20px; border-radius: 20px; max-height: 75vh; overflow: auto; position: sticky; top: 24px; }
+.lesson-sidebar { border-radius: 20px; position: sticky; top: 24px; }
+.lesson-sidebar-scroll { max-height: calc(75vh - 2px); overflow: auto; padding: 20px; border-radius: inherit; }
 .sidebar-lesson { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 16px; margin-top: 10px; text-align: left; background: transparent; color: inherit; border: 1px solid transparent; border-radius: 12px; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
 .sidebar-lesson[aria-current="true"] { background: var(--card-raised); border-color: var(--card-border); }
 .sidebar-lesson:focus-visible { outline-color: var(--card-highlight); }
@@ -756,17 +757,42 @@ progress {
 .welcome-preview,
 .language-option,
 .skeleton-card {
+  position: relative;
   background: var(--card-bg);
   color: var(--card-text);
   border: 1px solid var(--card-border);
-  border-left: 5px solid var(--card-stripe);
+  border-left: 5px solid transparent;
+}
+.lesson-sidebar {
+  position: sticky;
+}
+.reader-skeleton-body {
+  position: relative;
+  border: 1px solid transparent;
+  border-left-width: 5px;
+}
+.language-card,
+.focus-card,
+.welcome-preview {
+  --stripe-end: 24px;
+}
+:is(.language-card, .lesson-card, .lesson-sidebar, .conversation, .focus-card,
+    .welcome-preview, .language-option, .skeleton-card, .reader-skeleton-body)::before {
+  /* Crop a uniform rounded border where the left curves meet the straight edges. */
+  content: "";
+  position: absolute;
+  inset: -1px -1px -1px -5px;
+  border: 5px solid var(--stripe-color, var(--card-stripe));
+  border-radius: inherit;
+  clip-path: inset(0 calc(100% - var(--stripe-end, 20px)) 0 0);
+  pointer-events: none;
 }
 .language-card:hover,
 .lesson-card.featured {
   background: var(--card-raised);
 }
 .lesson-card.featured {
-  border-left-color: var(--card-highlight);
+  --stripe-color: var(--card-highlight);
 }
 .conversation :is(.muted, .reading, .translation) {
   color: var(--card-muted);
@@ -776,7 +802,4 @@ progress {
 }
 .conversation .vocabulary-list > li::marker {
   color: var(--card-stripe);
-}
-.reader-skeleton-body {
-  border-left: 5px solid var(--card-stripe);
 }

@@ -248,18 +248,20 @@ onUnmounted(() => {
     </template>
     <div v-if="view.kind === 'lesson'" class="reader-workspace">
       <aside class="lesson-sidebar" :aria-label="t('Lessons on this page')">
-        <p class="eyebrow">{{ t('{language} lessons', { language: languageName(language) }) }}</p>
-        <button
-          v-for="item in state.items"
-          :key="item.id"
-          class="sidebar-lesson"
-          :aria-current="selected?.id === item.id ? 'true' : undefined"
-          @click="open(item)"
-        >
-          <strong :lang="language">{{
-            item.expression || item.title || t("Lesson")
-          }}</strong><span>{{ lessonDate(item.date) }}</span>
-        </button>
+        <div class="lesson-sidebar-scroll">
+          <p class="eyebrow">{{ t('{language} lessons', { language: languageName(language) }) }}</p>
+          <button
+            v-for="item in state.items"
+            :key="item.id"
+            class="sidebar-lesson"
+            :aria-current="selected?.id === item.id ? 'true' : undefined"
+            @click="open(item)"
+          >
+            <strong :lang="language">{{
+              item.expression || item.title || t("Lesson")
+            }}</strong><span>{{ lessonDate(item.date) }}</span>
+          </button>
+        </div>
       </aside>
       <div>
         <div
