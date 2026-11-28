@@ -211,6 +211,23 @@ a:focus-visible {
   border-radius: 16px;
   box-shadow: 0 12px 32px var(--shadow);
 }
+.website-share-feedback {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.website-share-feedback input {
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--text);
+  font: inherit;
+}
 .menu-tile {
   position: relative;
   overflow: hidden;

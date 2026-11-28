@@ -5,6 +5,7 @@ import LessonMeaning from "./LessonMeaning.vue";
 import LessonDialogue from "./LessonDialogue.vue";
 import { vocabularyItems } from "../services/vocabulary";
 import { lessonShareText } from "../services/lessonShare";
+import { shareOrCopy } from "../services/share";
 import type { Lesson } from "../services/lessons";
 const props = defineProps<{ lesson: Lesson }>();
 const sharedText = ref("");
@@ -15,18 +16,10 @@ async function shareLesson() {
   sharedText.value = "";
   shareStatus.value = "";
   const text = lessonShareText(props.lesson);
-  if (navigator.share) {
-    try {
-      await navigator.share({ text });
-      return;
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(text);
+  const result = await shareOrCopy({ text }, text);
+  if (result === "copied") {
     shareStatus.value = t("Lesson copied to clipboard");
-  } catch {
+  } else if (result === "manual") {
     sharedText.value = text;
     await nextTick();
     shareField.value?.focus();

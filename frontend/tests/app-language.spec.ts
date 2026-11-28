@@ -14,6 +14,41 @@ async function settings(page: Page) {
   await page.locator('.bento-panel button', { hasText: /^(App language|앱 언어)$/ }).click();
   await expect(page.locator('.app-language-view h1')).toBeVisible();
 }
+test('the bento shares the homepage from a signed-in expression list', async ({ page }) => {
+  await fixture(page, true);
+  const shares: ShareData[] = [];
+  await page.exposeFunction('recordShare', (data: ShareData) => { shares.push(data); });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      value: (window as unknown as { recordShare: (data: ShareData) => Promise<void> }).recordShare,
+    });
+  });
+  await page.goto('/?preview=fixture');
+  await page.getByRole('button', { name: 'Japanese', exact: true }).click();
+  await expect(page.locator('.lesson-card')).toBeVisible();
+  await page.getByLabel('Open settings and account').click();
+  await page.getByRole('button', { name: 'Share website', exact: true }).click();
+  await expect.poll(() => shares).toEqual([{ title: 'LinguaLoop', url: new URL('/', page.url()).href }]);
+});
+
+test('signed-out users can copy the website link from the bento', async ({ page }) => {
+  await fixture(page);
+  const links: string[] = [];
+  await page.exposeFunction('recordCopy', (url: string) => { links.push(url); });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: (window as unknown as { recordCopy: (url: string) => Promise<void> }).recordCopy },
+    });
+  });
+  await page.goto('/');
+  await expect(page.locator('.welcome')).toBeVisible();
+  await page.getByLabel('Open settings and account').click();
+  await page.getByRole('button', { name: 'Share website', exact: true }).click();
+  await expect(page.getByText('Website link copied', { exact: true })).toBeVisible();
+  expect(links).toEqual([new URL('/', page.url()).href]);
+});
+
 test('System follows Korean, explicit English persists, and signed-out settings supports Back', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ locale: 'ko-KR', baseURL });
   const page = await context.newPage(); await fixture(page); await page.goto('/');

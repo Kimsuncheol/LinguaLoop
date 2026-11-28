@@ -69,6 +69,7 @@ const korean: Record<string, string> = {
   'Stay': '계속하기', 'Leave': '종료', 'Back to top': '맨 위로', 'Loading view': '화면 불러오는 중',
   'Lesson detail': '학습 내용', 'Lesson sections': '학습 내용 구분', 'Expressions': '표현', 'Examples': '예문',
   'Share lesson': '레슨 공유', 'Lesson copied to clipboard': '레슨을 클립보드에 복사했어요', 'Copy this lesson text': '이 레슨 텍스트 복사하기',
+  'Share website': '웹사이트 공유', 'Website link copied': '웹사이트 링크를 복사했어요', 'Copy website link': '웹사이트 링크 복사하기',
   'Vocabulary': '어휘', 'Meaning': '뜻과 해설', 'Dialogue': '대화',
   'Expressions are unavailable for this lesson.': '이 학습 자료에는 표시할 표현이 없습니다.',
   'No examples supplied for this expression.': '이 표현에는 제공된 예문이 없습니다.',

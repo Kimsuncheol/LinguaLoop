@@ -3,6 +3,7 @@ import { t } from "./services/appLanguage";
 import { appearance, setAppearance } from "./services/appearance";
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { currentUser, logout, type User } from "./services/api";
+import { shareOrCopy } from "./services/share";
 import AppLanguage from "./components/AppLanguage.vue";
 import LessonLibrary from "./components/LessonLibrary.vue";
 import LoadingSkeleton from "./components/LoadingSkeleton.vue";
@@ -14,6 +15,20 @@ function goHome() {
   else window.location.replace("/");
 }
 const bento = ref<HTMLDetailsElement | null>(null);
+const websiteUrl = new URL("/", window.location.origin).href;
+const websiteShare = ref<"copied" | "manual" | null>(null);
+const websiteShareField = ref<HTMLInputElement | null>(null);
+async function shareWebsite() {
+  websiteShare.value = null;
+  const result = await shareOrCopy({ title: "LinguaLoop", url: websiteUrl }, websiteUrl);
+  if (result === "shared" || result === "cancelled") return;
+  websiteShare.value = result;
+  if (result === "manual") {
+    await nextTick();
+    websiteShareField.value?.focus();
+    websiteShareField.value?.select();
+  }
+}
 const guestSettings = ref(Boolean(window.history.state?.lingualoopGuestSettings));
 let guestScroll = 0;
 function closeGuestSettings() { window.history.back(); }
@@ -144,6 +159,17 @@ async function signOut() {
               </svg>
               <span class="menu-tile-label">{{ t("Sign in") }}</span>
             </a>
+            <button class="menu-tile" type="button" @click="shareWebsite">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" />
+              </svg>
+              <span class="menu-tile-label">{{ t("Share website") }}</span>
+            </button>
+            <p v-if="websiteShare === 'copied'" class="website-share-feedback" role="status">{{ t("Website link copied") }}</p>
+            <label v-if="websiteShare === 'manual'" class="website-share-feedback">
+              {{ t("Copy website link") }}
+              <input ref="websiteShareField" type="url" :value="websiteUrl" readonly />
+            </label>
           </div>
         </details>
       </div>
