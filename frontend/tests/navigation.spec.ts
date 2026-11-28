@@ -72,11 +72,6 @@ const dashboard = (page: Page) =>
   expect(page.locator(".lesson-card").first()).toBeVisible();
 const detail = (page: Page) =>
   expect(page.locator(".reader-content")).toBeVisible();
-const practice = (page: Page) =>
-  expect(
-    page.getByRole("region", { name: "Recall practice", exact: true }),
-  ).toBeVisible();
-
 // All data and authentication are fixture responses; tests never contact providers.
 test("dashboard and lesson cards stay striped while reader sections use dashed dividers", async ({ page }) => {
   await fixture(page);
@@ -201,12 +196,6 @@ test("focused navigation headings have no frame in light and dark themes", async
     await detail(page);
     await expect(page.locator(".reader-content > h1")).toBeFocused();
     await expect(page.locator(".reader-content > h1")).toHaveCSS("outline-style", "none");
-    await page.getByRole("button", { name: "Practice this lesson →", exact: true }).click();
-    await practice(page);
-    await expect(page.locator(".practice h1")).toBeFocused();
-    await expect(page.locator(".practice h1")).toHaveCSS("outline-style", "none");
-    await page.goBack();
-    await detail(page);
     await page.goBack();
     await dashboard(page);
     await expect(page.locator(".view h1")).toBeFocused();
@@ -216,60 +205,27 @@ test("focused navigation headings have no frame in light and dark themes", async
   }
 });
 
-test("Back and Forward restore nested lessons, practice position and dashboard", async ({
-  page,
-}) => {
+test("Back and Forward restore the dashboard, expression list, and lesson", async ({ page }) => {
   await fixture(page);
   await page.goto("/");
   await page.getByRole("button", { name: "English", exact: true }).click();
   await dashboard(page);
+  await expect(page.getByRole("button", { name: /practice/i })).toHaveCount(0);
   await page.locator(".lesson-card").first().click();
   await detail(page);
-  await page
-    .getByRole("button", { name: "Practice this lesson →", exact: true })
-    .click();
-  await practice(page);
-  await page
-    .getByRole("button", { name: "Next expression →", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Reveal meaning", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Open full lesson ↗", exact: true })
-    .click();
+  await expect(page.getByRole("button", { name: /practice/i })).toHaveCount(0);
+  await page.goBack();
+  await dashboard(page);
+  await page.goBack();
+  await expect(page.locator(".language-card")).toHaveCount(3);
+  await page.goForward();
+  await dashboard(page);
+  await page.goForward();
   await detail(page);
   await expect(page.locator(".reader-content > h1")).toHaveText("first");
-  await expect(page.locator(".reader-content > .meaning")).toHaveText(
-    "Meaning first",
-  );
-  await expect(page.locator(".reader-content > .eyebrow")).toHaveCount(0);
-  await expect(
-    page.locator(".reader-content > button.text-button"),
-  ).toHaveCount(0);
-  await page.goBack();
-  await practice(page);
-  await expect(page.locator(".practice h1")).toHaveText("first two");
-  await expect(
-    page.getByRole("button", { name: "Hide meaning", exact: true }),
-  ).toBeVisible();
-  await page.goBack();
-  await detail(page);
-  await page.goBack();
-  await dashboard(page);
-  await page.goForward();
-  await detail(page);
-  await page.goForward();
-  await practice(page);
-  await page.getByRole("button", { name: "← Back", exact: true }).click();
-  await detail(page);
-  await page.goBack();
-  await dashboard(page);
 });
 
-test("reload and practice rehydration preserve Back steps without storing lesson text", async ({
-  page,
-}) => {
+test("reloading restores a lesson and redirects legacy practice entries to expressions", async ({ page }) => {
   await fixture(page);
   await page.goto("/");
   await page.getByRole("button", { name: "English", exact: true }).click();
@@ -280,19 +236,18 @@ test("reload and practice rehydration preserve Back steps without storing lesson
   await page.reload();
   await detail(page);
   expect(await page.evaluate(() => history.length)).toBe(length);
-  await page
-    .getByRole("button", { name: "Practice this lesson →", exact: true })
-    .click();
-  await practice(page);
-  await page.reload();
-  await practice(page);
   const saved = await page.evaluate(() => JSON.stringify(history.state));
   expect(saved).not.toContain("Meaning");
   expect(saved).not.toContain("Dialogue");
-  await page.goBack();
-  await detail(page);
-  await page.goBack();
+  await page.evaluate(() => {
+    const entry = history.state.lingualoop;
+    history.replaceState({ lingualoop: { ...entry, view: { ...entry.view, kind: "practice" } } }, "");
+  });
+  await page.reload();
   await dashboard(page);
+  expect(await page.evaluate(() => history.state.lingualoop.view.kind)).toBe("expressions");
+  await page.getByRole("link", { name: "LinguaLoop home", exact: true }).click();
+  await expect(page.locator(".language-card")).toHaveCount(3);
 });
 
 test("Back cancels loading and retries do not create extra entries", async ({
@@ -383,10 +338,6 @@ test("Back after signing out never restores authenticated lesson content", async
   await dashboard(page);
   await page.locator(".lesson-card").first().click();
   await detail(page);
-  await page
-    .getByRole("button", { name: "Practice this lesson →", exact: true })
-    .click();
-  await practice(page);
   await page.getByLabel("Open settings and account").click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(
@@ -396,7 +347,7 @@ test("Back after signing out never restores authenticated lesson content", async
   await page.goBack();
   await page.goForward();
   await expect(
-    page.locator(".reader-content, .practice, .lesson-card"),
+    page.locator(".reader-content, .lesson-card"),
   ).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "Continue with KakaoTalk →", exact: true }),

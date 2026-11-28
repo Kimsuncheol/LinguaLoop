@@ -6,7 +6,6 @@ import LessonDialogue from "./LessonDialogue.vue";
 import { vocabularyItems } from "../services/vocabulary";
 import type { Lesson } from "../services/lessons";
 const props = defineProps<{ lesson: Lesson }>();
-defineEmits<{ practice: [] }>();
 const wordItems = computed(() => vocabularyItems(props.lesson.words));
 const tab = ref("Expressions");
 const tabs = computed(() =>
@@ -240,11 +239,6 @@ function navigate(event: KeyboardEvent) {
         :language="lesson.language"
       />
     </section>
-    <button
-      v-if="lesson.expressions.length"
-      class="primary reader-practice"
-      @click="$emit('practice')"
-    >{{ t("Practice this lesson →") }}</button>
     <div class="source-links">
       <a
         v-if="lesson.imageUrl"

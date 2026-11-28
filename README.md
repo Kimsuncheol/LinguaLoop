@@ -98,9 +98,7 @@ Optionally set `SCRAPER_API_TOKEN` if the upstream accepts a Bearer token. These
 settings stay server-side. The user must sign in with Kakao before `/api/lessons`
 can read the shared lesson collection. No scraper mutations are exposed.
 
-The library opens a lesson's dialogue, explanation and vocabulary. Practice
-reveals Korean meanings and moves through expressions on the loaded page; it
-does not persist scores or progress. Missing fields remain unavailable, with
+The library opens a lesson's dialogue, explanation and vocabulary. Missing fields remain unavailable, with
 links to the original Chosun lesson image and article. All initial and paginated
 loads use skeletons; provider failures have a retry action.
 
@@ -117,13 +115,11 @@ with missing/invalid dates last and stable ID ordering for equal dates.
 ## English, Japanese, and Chinese library
 
 The signed-in dashboard links to English, Japanese, and Chinese expression lists through
-a two-column grid of rounded-square language cards. Each list has lesson cards, practice,
-and a back-to-top button. The library also has a desktop
-reader with a lesson sidebar, and a mobile expression practice view. Japanese
+a two-column grid of rounded-square language cards. Each list has lesson cards and a back-to-top button. The library also has a desktop
+reader with a lesson sidebar. Japanese
 lessons preserve supplied readings, Korean meanings, examples, glossary and
 notes; Chinese lessons preserve simplified/traditional expressions, pinyin and
 Korean pronunciation guides, Korean meanings, A/B dialogues, and vocabulary.
-Practice uses the loaded expressions; scores/progress are not persisted.
 
 Server-only configuration (trusted base origins, without API paths):
 
@@ -157,16 +153,15 @@ No upstream provenance, credentials or arbitrary image hosts are exposed.
 
 ## System Back navigation
 
-The dashboard is the root of the app's browser history. Opening an expression list, lesson or
-practice adds a view entry; system Back, browser Back/Forward, and the on-screen
-Back buttons restore the previous view. Section chips, retries,
-and practice reveals do not add Back steps. The logo returns to the existing
+The dashboard is the root of the app's browser history. Opening an expression list or lesson
+adds a view entry; system Back, browser Back/Forward, and the on-screen
+Back buttons restore the previous view. Section chips and retries do not add Back steps. The logo returns to the existing
 dashboard entry instead of adding another root page.
 
 Navigation entries store only language, lesson IDs, view type and scroll position,
-not lesson text or credentials. Reloading a lesson/practice restores it through
-Flask's authenticated read endpoints. Practice position remains available when
-returning during the current session; it is not persisted across reloads.
+not lesson text or credentials. Reloading a lesson restores it through
+Flask's authenticated read endpoints. Saved practice entries from older releases
+open the corresponding expression list.
 
 Back from the dashboard opens a themed “Leave LinguaLoop?” confirmation.
 Stay (also Escape/cancel) keeps the dashboard open. A single history boundary is
@@ -211,7 +206,7 @@ are System (default), English, and Korean. The browser stores the selection in
 `lingualoop-app-language`. System follows the first supported language in the
 browser preference list and falls back to English; live system-language and
 cross-tab changes update the interface. The page language is applied before
-rendering. UI labels, errors, dates, practice controls and release notices are
+rendering. UI labels, errors, dates and release notices are
 localized. Course selection, original expressions, readings and supplied Korean
 meanings remain unchanged. Language settings participate in Back/Forward
 navigation.

@@ -12,7 +12,7 @@ export type LibraryView =
   | { kind: "dashboard"; language: Language }
   | { kind: "expressions"; language: Language }
   | { kind: "app-language"; language: Language }
-  | { kind: "lesson" | "practice"; language: Language; ids: string[] };
+  | { kind: "lesson"; language: Language; ids: string[] };
 interface ExitGuard {
   id: string;
   previous: boolean;
@@ -45,19 +45,21 @@ function savedEntry(value: unknown): Entry | null {
       typeof e.exitGuard.previous !== "boolean")
   )
     return null;
-  const v = e.view;
+  const v = e.view as LibraryView | { kind: "practice"; language: Language };
   if (!v || !["en", "ja", "zh"].includes(v.language)) return null;
+  // Older releases stored practice entries in the browser's Back stack.
+  if (v.kind === "practice") {
+    return e.depth > 0 ? { ...e, view: { kind: "expressions", language: v.language }, scroll: 0 } : null;
+  }
   if (v.kind === "dashboard") return e.depth === 0 ? e : null;
   if (v.kind === "expressions" || v.kind === "app-language") return e.depth > 0 ? e : null;
   if (
-    !["lesson", "practice"].includes(v.kind) ||
+    v.kind !== "lesson" ||
     e.depth === 0 ||
     !Array.isArray(v.ids) ||
-    !v.ids.length ||
-    v.ids.length > 100000
+    v.ids.length !== 1
   )
     return null;
-  if (v.kind === "lesson" && v.ids.length !== 1) return null;
   return v.ids.every(
     (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,200}$/.test(id),
   )
@@ -174,7 +176,7 @@ export function useLibraryNavigation(
       if (!active || current !== revision) return;
       window.scrollTo({ top: value.scroll, behavior: "instant" });
       const heading = document.querySelector<HTMLElement>(
-        ".reader-content h1, .practice h1, .view h1",
+        ".reader-content h1, .view h1",
       );
       heading?.focus({ preventScroll: true });
     } finally {

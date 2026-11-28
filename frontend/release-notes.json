@@ -1,4 +1,4 @@
 {
-  "message": "Lesson details now use dashed dividers between sections for a cleaner reading layout.",
-  "messageKo": "레슨 상세 화면의 각 영역을 점선으로 나눠 더 편하게 읽을 수 있어요."
+  "message": "The practice view and its buttons have been removed from expression lists and lesson details.",
+  "messageKo": "표현 목록과 레슨 상세 화면에서 연습 보기와 연습 버튼을 제거했어요."
 }

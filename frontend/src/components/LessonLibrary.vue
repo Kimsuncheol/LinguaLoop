@@ -15,7 +15,6 @@ import AppLanguage from "./AppLanguage.vue";
 import ExitConfirmation from "./ExitConfirmation.vue";
 import LoadingSkeleton from "./LoadingSkeleton.vue";
 import LessonReader from "./LessonReader.vue";
-import LessonPractice from "./LessonPractice.vue";
 import BackToTop from "./BackToTop.vue";
 const language = ref<Language>("en");
 const cache = reactive<
@@ -31,10 +30,6 @@ const loading = ref(false),
   selected = ref<Lesson | null>(null),
   detailLoading = ref(false),
   detailError = ref("");
-const practice = ref<Lesson[] | null>(null);
-const canPractice = computed(() =>
-  state.value.items.some((item) => item.expressions.length),
-);
 let listController: AbortController | undefined,
   detailController: AbortController | undefined;
 async function load() {
@@ -67,8 +62,6 @@ async function load() {
   }
 }
 const detailCache = new Map<string, Lesson>();
-const practiceLoading = ref(false),
-  practiceError = ref("");
 const {
   entry,
   view,
@@ -82,23 +75,16 @@ const {
   leave,
 } = useLibraryNavigation(restoreView);
 const backLabel = computed(() =>
-  entry.value.parent === "practice"
-    ? "← Back to practice"
-    : entry.value.parent === "lesson"
-      ? "← Previous lesson"
-      : "← Back to library",
+  entry.value.parent === "lesson" ? "← Previous lesson" : "← Back to library",
 );
 async function restoreView(target: LibraryView) {
   listController?.abort();
   detailController?.abort();
   loading.value = false;
   detailLoading.value = false;
-  practiceLoading.value = false;
   error.value = "";
   detailError.value = "";
-  practiceError.value = "";
   selected.value = null;
-  practice.value = null;
   language.value = target.language;
   if (target.kind === "dashboard" || target.kind === "app-language") return;
   if (target.kind === "expressions") {
@@ -107,43 +93,19 @@ async function restoreView(target: LibraryView) {
   }
   const controller = new AbortController();
   detailController = controller;
-  async function get(id: string) {
-    const key = `${target.language}:${id}`;
-    const cached = detailCache.get(key);
-    if (cached) return cached;
-    const result = await lesson(target.language, id, controller.signal);
-    if (!controller.signal.aborted) detailCache.set(key, result);
-    return result;
-  }
-  if (target.kind === "lesson") {
-    detailLoading.value = true;
-    try {
-      const result = await get(target.ids[0]!);
-      if (!controller.signal.aborted) selected.value = result;
-    } catch (cause) {
-      if (!controller.signal.aborted)
-        detailError.value = (cause as Error).message;
-    } finally {
-      if (detailController === controller) detailLoading.value = false;
+  detailLoading.value = true;
+  const id = target.ids[0]!;
+  const key = `${target.language}:${id}`;
+  try {
+    const result = detailCache.get(key) ?? await lesson(target.language, id, controller.signal);
+    if (!controller.signal.aborted) {
+      detailCache.set(key, result);
+      selected.value = result;
     }
-  } else {
-    practiceLoading.value = true;
-    try {
-      // Practice normally uses loaded cards; refresh/Forward can rehydrate IDs.
-      const result: Lesson[] = [];
-      for (const id of target.ids) {
-        if (controller.signal.aborted) return;
-        result.push(
-          state.value.items.find((item) => item.id === id) || (await get(id)),
-        );
-      }
-      if (!controller.signal.aborted) practice.value = result;
-    } catch (cause) {
-      if (!controller.signal.aborted)
-        practiceError.value = (cause as Error).message;
-    } finally {
-      if (detailController === controller) practiceLoading.value = false;
-    }
+  } catch (cause) {
+    if (!controller.signal.aborted) detailError.value = (cause as Error).message;
+  } finally {
+    if (detailController === controller) detailLoading.value = false;
   }
 }
 function openExpressions(value: Language) {
@@ -151,13 +113,6 @@ function openExpressions(value: Language) {
 }
 function open(item: Lesson) {
   navigate({ kind: "lesson", language: item.language, ids: [item.id] });
-}
-function startPractice(items: Lesson[]) {
-  navigate({
-    kind: "practice",
-    language: language.value,
-    ids: items.map((item) => item.id),
-  });
 }
 function retry() {
   void restoreView(view.value);
@@ -202,29 +157,8 @@ onUnmounted(() => {
     @leave="leave"
   />
   <p v-if="exitHint" class="hint" role="status">{{ t("Press Back once more to leave the app.") }}</p>
-  <KeepAlive :max="10">
-    <LessonPractice
-      v-if="view.kind === 'practice' && practice"
-      :key="entry.key"
-      :lessons="practice"
-      @back="back"
-      @open="open"
-    />
-  </KeepAlive>
-  <section v-if="view.kind === 'practice' && !practice" class="practice view">
-    <button class="text-button" @click="back">{{ t("← Back") }}</button>
-    <div v-if="practiceLoading" role="status" :aria-label="t('Loading practice')">
-      <span class="sr-only">{{ t("Loading practice") }}</span>
-      <div class="skeleton skeleton-heading" aria-hidden="true"></div>
-      <div class="skeleton reader-skeleton-body" aria-hidden="true"></div>
-    </div>
-    <div v-else-if="practiceError" class="error" role="alert">
-      <p>{{ t(practiceError) }}</p>
-      <button class="secondary" @click="retry">{{ t("Try again") }}</button>
-    </div>
-  </section>
   <section
-    v-if="view.kind !== 'practice' && view.kind !== 'app-language'"
+    v-if="view.kind !== 'app-language'"
     class="view"
     :class="{ 'expression-list': view.kind === 'expressions', 'loading-more': loading && state.items.length > 0 }"
     :aria-label="t('Lesson library')"
@@ -286,18 +220,12 @@ onUnmounted(() => {
         <LessonReader
           v-else-if="selected"
           :lesson="selected"
-          @practice="startPractice([selected])"
         />
       </div>
     </div>
     <template v-else-if="view.kind === 'expressions'">
       <div class="section-heading">
         <h1 tabindex="-1">{{ t('{language} expressions', { language: languageName(language) }) }}</h1>
-        <button
-          v-if="canPractice"
-          class="secondary"
-          @click="startPractice(state.items)"
-        >{{ t("Practice these expressions ↗") }}</button>
       </div>
       <p class="muted">{{ t("Real expressions. Useful context. Choose a lesson and make it yours.") }}</p>
       <LoadingSkeleton

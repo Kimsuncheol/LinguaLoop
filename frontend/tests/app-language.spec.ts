@@ -37,7 +37,7 @@ test('unsupported system language falls back to English', async ({ browser, base
   await expect(page.locator('input[value=system]')).toBeChecked(); await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await context.close();
 });
-test('UI language preserves course, source text and practice state', async ({ page }) => {
+test('UI language preserves course, source text and the open lesson', async ({ page }) => {
   await fixture(page, true); const requests: string[] = [];
   page.on('request', request => { if (request.url().includes('/api/lessons?')) requests.push(new URL(request.url()).searchParams.get('language')!); });
   await page.goto('/'); await page.getByRole('button', { name: 'Japanese', exact: true }).click();
@@ -47,12 +47,10 @@ test('UI language preserves course, source text and practice state', async ({ pa
   await expect(page.locator('.lesson-card h2')).toHaveText('歯磨き粉を絞り出す');
   await expect(page.locator('.lesson-card .reading')).toHaveText('はみがきこを しぼりだす');
   await page.locator('.lesson-card').click(); await expect(page.locator('.reader-content > h1')).toHaveText('歯磨き粉を絞り出す');
-  await page.getByRole('button', { name: '이 학습 자료 연습하기 →', exact: true }).click();
-  await page.getByRole('button', { name: '뜻 보기', exact: true }).click();
   await settings(page); await page.locator('input[value=en]').check(); await page.goBack();
-  await expect(page.getByRole('button', { name: 'Hide meaning', exact: true })).toBeVisible();
-  await expect(page.locator('.practice h1')).toHaveText('歯磨き粉を絞り出す');
-  await expect(page.locator('#practice-meaning')).toHaveText('치약을 짜내다'); expect(requests).toEqual(['ja']);
+  await expect(page.locator('.reader-content > h1')).toHaveText('歯磨き粉を絞り出す');
+  await expect(page.locator('.reader-content > .meaning')).toHaveText('치약을 짜내다');
+  expect(requests).toEqual(['ja']);
   await page.getByRole('link', { name: 'LinguaLoop home', exact: true }).click(); await expect(page.locator('.language-card')).toHaveCount(3);
 });
 test('System reacts to languagechange and choices synchronize across tabs', async ({ page, context }) => {
