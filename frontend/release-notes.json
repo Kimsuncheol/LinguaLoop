@@ -1,4 +1,4 @@
 {
-  "message": "Card stripes now follow the full curves of both left corners.",
-  "messageKo": "카드의 왼쪽 강조선이 위아래 둥근 모서리 끝까지 이어져요."
+  "message": "Card stripes now taper to zero where the rounded corners meet the straight edges.",
+  "messageKo": "카드의 왼쪽 강조선이 둥근 모서리 끝에서 직선과 만나며 자연스럽게 사라져요."
 }

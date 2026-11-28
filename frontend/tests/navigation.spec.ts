@@ -87,7 +87,7 @@ test("dashboard, lesson cards, and reader sections share a striped dark surface 
   await expect.poll(() => language.evaluate((card) => {
     const stripe = getComputedStyle(card, "::before");
     return [stripe.borderTopWidth, stripe.borderLeftWidth, stripe.borderBottomWidth, stripe.borderTopLeftRadius];
-  })).toEqual(["5px", "5px", "5px", "24px"]);
+  })).toEqual(["0px", "5px", "0px", "24px"]);
   await expect(language).toHaveCSS("background-color", "rgb(20, 40, 32)");
   await expect(footer).toHaveCount(0);
 

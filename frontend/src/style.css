@@ -778,11 +778,12 @@ progress {
 }
 :is(.language-card, .lesson-card, .lesson-sidebar, .conversation, .focus-card,
     .welcome-preview, .language-option, .skeleton-card, .reader-skeleton-body)::before {
-  /* Crop a uniform rounded border where the left curves meet the straight edges. */
+  /* Taper the stripe to zero at the top and bottom tangents. */
   content: "";
   position: absolute;
   inset: -1px -1px -1px -5px;
   border: 5px solid var(--stripe-color, var(--card-stripe));
+  border-width: 0 0 0 5px;
   border-radius: inherit;
   clip-path: inset(0 calc(100% - var(--stripe-end, 20px)) 0 0);
   pointer-events: none;
