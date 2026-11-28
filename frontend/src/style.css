@@ -88,29 +88,30 @@ a:focus-visible {
 }
 .app-header { border-bottom: 1px solid var(--border); }
 .app-header-content {
-  min-height: 108px;
+  min-height: 52px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 20px;
+  gap: 12px;
 }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  min-height: 44px;
+  gap: 8px;
   flex-shrink: 0;
-  font-size: 27px;
-  letter-spacing: -1.2px;
+  font-size: 22px;
+  letter-spacing: -0.7px;
   font-weight: 800;
   text-decoration: none;
   color: var(--text);
 }
 .brand-icon {
   display: block;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
-  border-radius: 14px;
+  border-radius: 10px;
 }
 .bento {
   position: relative;
@@ -564,12 +565,6 @@ progress {
   .app-container {
     padding-inline: 24px;
   }
-  .app-header-content {
-    min-height: 84px;
-  }
-  .brand {
-    font-size: 24px;
-  }
   .view {
     padding-top: 36px;
   }
@@ -633,10 +628,6 @@ progress {
   --card-border: #344c3f;
   --card-stripe: #83b297;
 }
-@media (max-width: 600px) {
-  .app-header-content { flex-wrap: wrap; padding-block: 18px; gap: 12px; }
-}
-
 .language-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -87,7 +87,7 @@ async function signOut() {
     <header class="app-header">
       <div class="app-container app-header-content">
         <a class="brand" href="/" :aria-label="t('LinguaLoop home')" @click.exact.prevent="goHome">
-          <img class="brand-icon" src="/lingualoop-logo.png" alt="" width="44" height="44" />
+          <img class="brand-icon" src="/lingualoop-logo.png" alt="" width="32" height="32" />
           <span>LinguaLoop</span>
         </a>
         <details ref="bento" class="bento" @keydown.esc.stop.prevent="dismissBento">
