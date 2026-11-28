@@ -172,10 +172,5 @@ async function signOut() {
         </div>
       </section>
     </main>
-    <footer class="app-footer">
-      <div class="app-container app-footer-content">
-        LinguaLoop <span>{{ t("Keep learning in motion.") }}</span>
-      </div>
-    </footer>
   </div>
 </template>

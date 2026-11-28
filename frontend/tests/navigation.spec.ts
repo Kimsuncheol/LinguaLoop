@@ -78,6 +78,32 @@ const practice = (page: Page) =>
   ).toBeVisible();
 
 // All data and authentication are fixture responses; tests never contact providers.
+test("dashboard, lesson cards, and reader sections share a striped dark surface without a footer", async ({ page }) => {
+  await fixture(page);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const language = page.getByRole("button", { name: "English", exact: true });
+  const footer = page.locator("footer");
+  await expect(language).toHaveCSS("border-left-width", "5px");
+  await expect(language).toHaveCSS("background-color", "rgb(20, 40, 32)");
+  await expect(footer).toHaveCount(0);
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(language).toHaveCSS("background-color", "rgb(11, 22, 18)");
+  await language.click();
+  const cards = page.locator(".lesson-card");
+  await expect(cards.first()).toHaveCSS("border-left-width", "5px");
+  await expect(cards.nth(1)).toHaveCSS("border-left-width", "5px");
+  await expect(cards.nth(1)).toHaveCSS("background-color", "rgb(11, 22, 18)");
+  await expect(footer).toHaveCount(0);
+
+  await cards.first().click();
+  const meaning = page.getByRole("region", { name: "Meaning", exact: true });
+  await expect(meaning).toHaveCSS("border-left-width", "5px");
+  await expect(meaning).toHaveCSS("background-color", "rgb(11, 22, 18)");
+  await expect(footer).toHaveCount(0);
+});
+
 test("expression list bottom-right button returns to top and stays out of lesson views", async ({ page }) => {
   await fixture(page);
   await page.goto("/");

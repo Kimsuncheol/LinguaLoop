@@ -214,4 +214,4 @@ cross-tab changes update the interface. The page language is applied before
 rendering. UI labels, errors, dates, practice controls and release notices are
 localized. Course selection, original expressions, readings and supplied Korean
 meanings remain unchanged. Language settings participate in Back/Forward
-navigation, and the shared footer remains at the end of the view.
+navigation.

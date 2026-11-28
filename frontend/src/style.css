@@ -17,6 +17,13 @@
   --error-text: #78511f;
   --skeleton-base: #e2e9df;
   --skeleton-highlight: #f0f4ed;
+  --card-bg: #142820;
+  --card-raised: #20372b;
+  --card-border: #3c5547;
+  --card-text: #eff6f0;
+  --card-muted: #c4d5c9;
+  --card-stripe: #86b49a;
+  --card-highlight: #d4edab;
 
   font-family:
     system-ui,
@@ -74,7 +81,11 @@ a:focus-visible {
   margin-inline: auto;
   padding-inline: 40px;
 }
-.app-content { flex: 1 0 auto; min-width: 0; }
+.app-content {
+  flex: 1 0 auto;
+  min-width: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
 .app-header { border-bottom: 1px solid var(--border); }
 .app-header-content {
   min-height: 108px;
@@ -319,9 +330,6 @@ h2 {
 }
 .lesson-card {
   text-align: left;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
   border-radius: 20px;
   padding: 28px;
   display: flex;
@@ -339,7 +347,7 @@ h2 {
 }
 .lesson-card .eyebrow {
   font-size: 10px;
-  color: var(--muted);
+  color: var(--card-muted);
 }
 .lesson-card h2 {
   font-size: 28px;
@@ -348,24 +356,15 @@ h2 {
 .lesson-card p {
   margin: 0 0 24px;
   line-height: 1.6;
-  color: var(--muted);
+  color: var(--card-muted);
 }
 .card-action {
   font-size: 12px;
   font-weight: 650;
   margin-top: auto;
 }
-.featured {
-  background: var(--feature-bg);
-  color: var(--on-feature);
-  border-color: var(--feature-bg);
-}
-.featured .eyebrow,
-.featured p {
-  color: #e1e9de;
-}
 .featured .card-action {
-  color: #ddf1ae;
+  color: var(--card-highlight);
 }
 .load-more {
   display: flex;
@@ -404,7 +403,6 @@ h2 {
   color: var(--on-feature);
 }
 .conversation {
-  background: var(--surface-soft);
   padding: 28px;
   border-radius: 20px;
   line-height: 1.7;
@@ -433,8 +431,6 @@ h2 {
   text-underline-offset: 4px;
 }
 .focus-card {
-  background: var(--feature-bg);
-  color: var(--on-feature);
   min-height: 370px;
   padding: 36px;
   border-radius: 24px;
@@ -448,7 +444,7 @@ h2 {
   overflow-wrap: anywhere;
 }
 .focus-card .eyebrow {
-  color: #ddf1ae;
+  color: var(--card-highlight);
 }
 .full {
   width: 100%;
@@ -482,31 +478,18 @@ progress {
   background: var(--error-bg);
   color: var(--error-text);
 }
-.app-footer {
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 12px;
-}
-.app-footer-content {
-  display: flex;
-  justify-content: space-between;
-  padding-top: 28px;
-  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
-}
 .welcome {
   position: relative;
 }
 .welcome-preview {
   padding: 32px;
-  background: var(--feature-bg);
-  color: var(--on-feature);
   border-radius: 24px;
   max-width: 400px;
   margin: 48px 0 0;
   transform: rotate(-2deg);
 }
 .welcome-preview .eyebrow {
-  color: #ddf1ae;
+  color: var(--card-highlight);
 }
 .welcome-preview h2 {
   font-size: 30px;
@@ -532,7 +515,6 @@ progress {
   height: 18px;
 }
 .skeleton-card {
-  border: 1px solid var(--border);
   border-radius: 20px;
   padding: 28px;
   min-height: 265px;
@@ -615,9 +597,6 @@ progress {
   .focus-card {
     padding: 28px;
   }
-  .app-footer span {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -649,6 +628,10 @@ progress {
   --error-text: #ffe0a4;
   --skeleton-base: #263c30;
   --skeleton-highlight: #36503f;
+  --card-bg: #0b1612;
+  --card-raised: #14281e;
+  --card-border: #344c3f;
+  --card-stripe: #83b297;
 }
 @media (max-width: 600px) {
   .app-header-content { flex-wrap: wrap; padding-block: 18px; gap: 12px; }
@@ -663,25 +646,21 @@ progress {
 }
 .language-card {
   aspect-ratio: 1;
-  border: 1px solid var(--border);
   border-radius: 24px;
-  background: var(--surface);
-  color: var(--text);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 18px;
 }
-.language-card:hover { background: var(--surface-soft); }
 .language-icon {
   display: grid;
   place-items: center;
   width: clamp(54px, 12vw, 80px);
   height: clamp(54px, 12vw, 80px);
   border-radius: 50%;
-  background: var(--surface-soft);
-  color: var(--accent);
+  background: var(--card-raised);
+  color: var(--card-stripe);
   font-size: clamp(28px, 6vw, 40px);
   font-weight: 650;
 }
@@ -696,10 +675,11 @@ progress {
 .expression-list .section-heading { align-items: flex-start; }
 .expression-list .section-heading h1 { margin-top: 0; }
 .reader-workspace { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; margin-top: 0; align-items: start; }
-.lesson-sidebar { background: var(--surface-soft); padding: 20px; border-radius: 20px; max-height: 75vh; overflow: auto; position: sticky; top: 24px; }
-.sidebar-lesson { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 16px; margin-top: 10px; text-align: left; background: transparent; color: var(--text); border: 1px solid transparent; border-radius: 12px; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
-.sidebar-lesson[aria-current="true"] { background: var(--surface); border-color: var(--border); }
-.sidebar-lesson span { color: var(--muted); font-size: 12px; }
+.lesson-sidebar { padding: 20px; border-radius: 20px; max-height: 75vh; overflow: auto; position: sticky; top: 24px; }
+.sidebar-lesson { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 16px; margin-top: 10px; text-align: left; background: transparent; color: inherit; border: 1px solid transparent; border-radius: 12px; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.sidebar-lesson[aria-current="true"] { background: var(--card-raised); border-color: var(--card-border); }
+.sidebar-lesson:focus-visible { outline-color: var(--card-highlight); }
+.sidebar-lesson span { color: var(--card-muted); font-size: 12px; }
 .reader-content { min-width: 0; }
 .reader-content h1 { font-size: clamp(2rem, 4vw, 3.2rem); overflow-wrap: anywhere; }
 .reading { color: var(--muted); font-size: 15px; line-height: 1.7; overflow-wrap: anywhere; }
@@ -764,15 +744,48 @@ progress {
 .dialogue-skeleton > div { width: 85%; height: 100px; margin: 16px 0; border-radius: 16px; }
 .dialogue-skeleton > div:nth-of-type(even) { margin-left: auto; }
 
-.meaning-copy strong { font-weight: 750; color: var(--text); }
+.meaning-copy strong { font-weight: 750; }
 
 .app-language-view { max-width: 680px; }
 .language-options { border: 0; padding: 0; margin: 28px 0; display: grid; gap: 12px; }
 .language-option {
   display: flex; align-items: center; gap: 16px; padding: 20px;
-  border: 1px solid var(--border); border-radius: 20px; background: var(--surface); cursor: pointer;
+  border-radius: 20px; cursor: pointer;
 }
-.language-option input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); flex-shrink: 0; }
-.language-option input:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+.language-option input { width: 20px; height: 20px; margin: 0; accent-color: var(--card-highlight); flex-shrink: 0; }
+.language-option input:focus-visible { outline: 3px solid var(--card-highlight); outline-offset: 4px; }
 .language-option > span { display: grid; gap: 6px; }
-.language-option .muted { margin: 0; }
+.language-option .muted { margin: 0; color: var(--card-muted); }
+
+.language-card,
+.lesson-card,
+.lesson-sidebar,
+.conversation,
+.focus-card,
+.welcome-preview,
+.language-option,
+.skeleton-card {
+  background: var(--card-bg);
+  color: var(--card-text);
+  border: 1px solid var(--card-border);
+  border-left: 5px solid var(--card-stripe);
+}
+.language-card:hover,
+.lesson-card.featured {
+  background: var(--card-raised);
+}
+.lesson-card.featured {
+  border-left-color: var(--card-highlight);
+}
+.conversation :is(.muted, .reading, .translation) {
+  color: var(--card-muted);
+}
+.conversation :is(.translation, .expression-block + .expression-block) {
+  border-color: var(--card-border);
+}
+.conversation .vocabulary-list > li::marker {
+  color: var(--card-stripe);
+}
+.reader-skeleton-body {
+  border-left: 5px solid var(--card-stripe);
+}
