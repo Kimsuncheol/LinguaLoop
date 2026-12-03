@@ -12,6 +12,8 @@
   --muted: #495057;
   --feature-bg: #121212;
   --on-feature: #ffffff;
+  --dialogue-b-bg: var(--feature-bg);
+  --dialogue-b-text: var(--on-feature);
   --shadow: #00000012;
   --error-bg: #fff0d1;
   --error-text: #78511f;
@@ -582,6 +584,8 @@ h2 {
   --card-muted: #bcbcbc;
   --card-highlight: #dddddd;
   --on-feature: #121212;
+  --dialogue-b-bg: #303030;
+  --dialogue-b-text: var(--text);
 }
 .language-grid {
   display: grid;
@@ -710,9 +714,13 @@ h2 {
 .reader-content .dialogue-chat .scroll > div { display: flex; justify-content: flex-start; align-items: flex-start; gap: 10px; margin: 16px 0; }
 .reader-content .dialogue-chat .scroll > .mine { justify-content: flex-start; flex-direction: row-reverse; }
 .reader-content .dialogue-chat .scroll > div > div { max-width: min(78%, calc(100% - 88px)); min-width: 0; padding: 16px 18px; border-radius: 4px 16px 16px 16px; border: 1px solid var(--border); background: var(--surface); color: var(--text); overflow-wrap: anywhere; }
-.reader-content .dialogue-chat .scroll > .mine > div { border-radius: 16px 4px 16px 16px; background: var(--feature-bg); border-color: var(--feature-bg); color: var(--on-feature); }
+.reader-content .dialogue-chat .scroll > .mine > div { border-radius: 16px 4px 16px 16px; }
 .reader-content .dialogue-chat .character-badge { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; margin: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; }
-.reader-content .dialogue-chat .mine > .character-badge { background: var(--feature-bg); border-color: var(--feature-bg); color: var(--on-feature); }
+.reader-content .dialogue-chat .scroll > .mine > :is(div, .character-badge) {
+  background: var(--dialogue-b-bg);
+  border-color: var(--dialogue-b-bg);
+  color: var(--dialogue-b-text);
+}
 .reader-content .dialogue-chat .msg { display: block; white-space: pre-wrap; font-size: 18px; line-height: 1.7; }
 .reader-content .dialogue-chat .bubble-original { margin: 0; }
 .reader-content .dialogue-chat .bubble-translation { margin: 12px 0 0; white-space: pre-wrap; font-size: 15px; line-height: 1.7; opacity: .88; }

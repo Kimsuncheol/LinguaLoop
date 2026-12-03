@@ -166,6 +166,14 @@ test("meaning paragraphs and the real vue-bubble-chat renderer show A left and B
   await expect(page.locator(".dialogue-chat textarea")).not.toBeVisible();
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
+    const bubble = rows.nth(1).locator(":scope > div");
+    const bubbleColor = colorScheme === "dark" ? "rgb(48, 48, 48)" : "rgb(18, 18, 18)";
+    await expect(bubble).toHaveCSS("background-color", bubbleColor);
+    await expect(bBadge).toHaveCSS("background-color", bubbleColor);
+    await expect(bubble.locator(".bubble-translation")).toHaveCSS(
+      "color",
+      colorScheme === "dark" ? "rgb(245, 245, 245)" : "rgb(255, 255, 255)",
+    );
     await expect(page.locator(".bubble_chat_wrapper")).toHaveCSS(
       "position",
       "static",
