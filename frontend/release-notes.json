@@ -1,4 +1,4 @@
 {
-  "message": "Language cards are back in a grid, and update notices appear only when an update is available.",
-  "messageKo": "언어 카드가 격자로 돌아왔고, 새 버전이 있을 때만 업데이트 알림이 표시됩니다."
+  "message": "The update bar now uses a short notice.",
+  "messageKo": "업데이트 알림이 더 간결해졌습니다."
 }

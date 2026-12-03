@@ -68,9 +68,9 @@ PWA caching applies to the static app shell in production builds. API responses 
 
 ## Production
 
-Every production build generates `/app-release.json`. The fixed-bottom update snackbar shows
-`frontend/release-notes.json` once per release until dismissed on that browser.
-Update that file with a brief user-facing summary whenever the app changes.
+Every production build generates `/app-release.json` using the release summary in
+`frontend/release-notes.json`. Update that file with a brief user-facing summary
+whenever the app changes. The fixed-bottom snackbar uses a short update notice.
 Open tabs check for releases every minute while visible and when returning to
 the app, focusing its window, or reconnecting. Each new release displays an
 “Update available” snackbar with an “Update now” action, even if a previous

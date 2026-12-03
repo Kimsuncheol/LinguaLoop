@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { t, locale } from "../services/appLanguage";
+import { t } from "../services/appLanguage";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 
-type Release = { id: string; message: string; messageKo?: string };
-const current = __APP_RELEASE__;
-const release = ref<Release>(current);
+const currentId = __APP_RELEASE__.id;
+const releaseId = ref(currentId);
 const dismissed = ref("");
 const refreshing = ref(false);
 const error = ref("");
@@ -23,9 +22,9 @@ watch(snackbar, (element, _previous, cleanup) => {
 }, { flush: "post" });
 const storageKey = "lingualoop-dismissed-release";
 const visible = computed(() => {
-  if (release.value.id === current.id) return false;
+  if (releaseId.value === currentId) return false;
   const lastDismissed = Date.parse(dismissed.value);
-  return !Number.isFinite(lastDismissed) || Date.parse(release.value.id) > lastDismissed;
+  return !Number.isFinite(lastDismissed) || Date.parse(releaseId.value) > lastDismissed;
 });
 let interval: ReturnType<typeof setInterval> | undefined;
 let request: AbortController | undefined;
@@ -39,7 +38,7 @@ function readDismissal() {
 }
 readDismissal();
 function dismiss() {
-  dismissed.value = release.value.id;
+  dismissed.value = releaseId.value;
   try {
     localStorage.setItem(storageKey, dismissed.value);
   } catch {
@@ -60,12 +59,9 @@ async function checkForRelease() {
     if (
       candidate && typeof candidate === "object" &&
       "id" in candidate && typeof candidate.id === "string" &&
-      "message" in candidate && typeof candidate.message === "string" &&
-      candidate.message.length <= 1000 &&
-      Date.parse(candidate.id) > Date.parse(release.value.id)
+      Date.parse(candidate.id) > Date.parse(releaseId.value)
     ) {
-      release.value = { id: candidate.id, message: candidate.message,
-        messageKo: "messageKo" in candidate && typeof candidate.messageKo === "string" && candidate.messageKo.length <= 1000 ? candidate.messageKo : undefined };
+      releaseId.value = candidate.id;
     }
   } catch {
     // Offline checks must not interrupt learning or hide existing content.
@@ -129,7 +125,6 @@ onUnmounted(() => {
   <aside v-if="visible" ref="snackbar" class="release-snackbar" :aria-label="t('LinguaLoop update')">
     <div class="release-copy" role="status" aria-live="polite" aria-atomic="true">
       <strong>{{ t("Update available") }}</strong>
-      <p>{{ locale === 'ko' ? release.messageKo || t('A new update is available.') : release.message }}</p>
       <span id="update-refresh-note" class="sr-only">{{ t("Updating refreshes this page.") }}</span>
       <p v-if="error">{{ t(error) }}</p>
     </div>

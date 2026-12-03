@@ -10,7 +10,8 @@ test("release snackbar stays at the bottom, dismisses, and announces each newer 
   await expect(snackbar).toHaveCount(0);
   release = { id: "2098-01-01T00:00:00.000Z", message: "First improvements" };
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(snackbar).toContainText("First improvements");
+  await expect(snackbar).toContainText("Update available");
+  await expect(snackbar).not.toContainText("First improvements");
   await expect(snackbar).toHaveCSS("position", "fixed");
   const box = (await snackbar.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(844);
@@ -29,12 +30,13 @@ test("release snackbar stays at the bottom, dismisses, and announces each newer 
   await expect(snackbar).toHaveCount(0);
   release = { id: "2099-01-01T00:00:00.000Z", message: "Next improvements include redesigned lesson cards, compact updates, and more room to browse expressions." };
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(snackbar).toContainText("Next improvements");
+  await expect(snackbar).toContainText("Update available");
+  await expect(snackbar).not.toContainText("Next improvements");
   await page.setViewportSize({ width: 320, height: 700 });
   await expect(update).toBeVisible();
-  const wrappedUpdate = (await update.boundingBox())!;
-  const wrappedStatus = (await status.boundingBox())!;
-  expect(wrappedUpdate.y).toBeGreaterThanOrEqual(wrappedStatus.y + wrappedStatus.height);
+  const narrowBar = (await snackbar.boundingBox())!;
+  const narrowUpdate = (await update.boundingBox())!;
+  expect(narrowUpdate.x + narrowUpdate.width).toBeLessThanOrEqual(narrowBar.x + narrowBar.width);
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(snackbar).toBeVisible();
   release = olderRelease;

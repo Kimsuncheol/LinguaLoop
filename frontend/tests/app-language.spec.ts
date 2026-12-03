@@ -112,7 +112,7 @@ test('Korean loading, errors and release notices use the interface language', as
   await expect(page.getByRole('alert')).toContainText('지금은 학습 자료를 불러올 수 없습니다.');
   await page.route('**/app-release.json', route => route.fulfill({ json: { id: '2100-01-01T00:00:00.000Z', message: 'New improvements', messageKo: '새로운 개선 사항' } }));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.getByRole('complementary', { name: 'LinguaLoop 업데이트' })).toContainText('새로운 개선 사항');
+  await expect(page.getByRole('complementary', { name: 'LinguaLoop 업데이트' })).toContainText('업데이트 가능');
   await expect(page.getByRole('button', { name: '지금 업데이트', exact: true })).toBeVisible();
 });
 

@@ -83,7 +83,6 @@ const korean: Record<string, string> = {
   'Updating refreshes this page.': '업데이트하면 페이지가 새로고침됩니다.',
   'Updating…': '업데이트 중…', 'Update now': '지금 업데이트', 'Dismiss update notification': '업데이트 알림 닫기', 'Dismiss': '닫기',
   'Couldn’t load the update. Check your connection and try again.': '업데이트를 불러오지 못했습니다. 연결 상태를 확인하고 다시 시도하세요.',
-  'A new update is available.': '새 업데이트가 있습니다.',
   'Unable to load your session. Please try again.': '로그인 정보를 불러오지 못했습니다. 다시 시도하세요.',
   'Unable to sign out. Please try again.': '로그아웃하지 못했습니다. 다시 시도하세요.',
   'Your session has expired. Please sign in again.': '로그인이 만료되었습니다. 다시 로그인하세요.',
