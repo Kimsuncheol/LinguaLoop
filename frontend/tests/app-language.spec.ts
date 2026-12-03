@@ -14,6 +14,33 @@ async function settings(page: Page) {
   await page.locator('.bento-panel button', { hasText: /^(App language|앱 언어)$/ }).click();
   await expect(page.locator('.app-language-view h1')).toBeVisible();
 }
+test('system bar color follows explicit and system appearance modes', async ({ page }) => {
+  await fixture(page);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  const theme = page.locator('meta[name="theme-color"]');
+  const root = page.locator('html');
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/);
+  await expect(theme).toHaveAttribute('content', '#0a0a0a');
+  await expect(root).toHaveCSS('background-color', 'rgb(10, 10, 10)');
+
+  await page.getByLabel('Open settings and account').click();
+  await page.getByRole('button', { name: 'Appearance: System. Switch to Light' }).click();
+  await expect(theme).toHaveAttribute('content', '#f8f9fa');
+  await expect(root).toHaveCSS('background-color', 'rgb(248, 249, 250)');
+  await page.getByRole('button', { name: 'Appearance: Light. Switch to Dark' }).click();
+  await expect(theme).toHaveAttribute('content', '#0a0a0a');
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.reload();
+  await expect(theme).toHaveAttribute('content', '#0a0a0a');
+  await page.getByLabel('Open settings and account').click();
+  await page.getByRole('button', { name: 'Appearance: Dark. Switch to System' }).click();
+  await expect(theme).toHaveAttribute('content', '#f8f9fa');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(theme).toHaveAttribute('content', '#0a0a0a');
+});
+
 test('the bento shares the homepage from a signed-in expression list', async ({ page }) => {
   await fixture(page, true);
   const shares: ShareData[] = [];

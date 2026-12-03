@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#245c4b"><title>LinguaLoop</title><script>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="theme-color" content="#f8f9fa"><title>LinguaLoop</title><script>
 // Apply the saved appearance before the first paint, including the loading shell.
 try {
   const mode = localStorage.getItem('lingualoop-appearance');
@@ -7,6 +7,8 @@ try {
 } catch {
   document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
+document.querySelector('meta[name="theme-color"]').content =
+  document.documentElement.dataset.theme === 'dark' ? '#0a0a0a' : '#f8f9fa';
 // Set the UI language before the app renders.
 try {
   const saved = localStorage.getItem('lingualoop-app-language');

@@ -22,7 +22,7 @@ function applyAppearance() {
     (appearance.value === 'system' && systemTheme.matches)
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   document.querySelector('meta[name="theme-color"]')?.setAttribute(
-    'content', dark ? '#101b17' : '#245c4b',
+    'content', dark ? '#0a0a0a' : '#f8f9fa',
   )
 }
 

@@ -78,17 +78,22 @@ a:focus-visible {
   flex-direction: column;
 }
 .app-container {
+  --gutter: 40px;
   width: 100%;
   max-width: 1180px;
   margin-inline: auto;
-  padding-inline: 40px;
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
 }
 .app-content {
   flex: 1 0 auto;
   min-width: 0;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-.app-header { border-bottom: 1px solid var(--border); }
+.app-header {
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: 1px solid var(--border);
+}
 .app-header-content {
   min-height: 52px;
   display: flex;
@@ -532,7 +537,7 @@ h2 {
 }
 @media (max-width: 600px) {
   .app-container {
-    padding-inline: 24px;
+    --gutter: 24px;
   }
   .view {
     padding-top: 36px;
@@ -675,10 +680,10 @@ h2 {
   html.mobile-lesson-reader { scrollbar-width: none; }
   html.mobile-lesson-reader::-webkit-scrollbar,
   html.mobile-lesson-reader body::-webkit-scrollbar { width: 0; height: 0; background: transparent; }
-  .section-chips { position: sticky; top: 0; z-index: 2; padding: 12px 0; background: var(--page); }
+  .section-chips { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; padding: 12px 0; background: var(--page); }
   .section-chips a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 12px 20px; border-radius: 30px; background: var(--surface-soft); color: var(--muted); font-size: 13px; text-decoration: none; }
   .section-chips a.active { background: var(--feature-bg); color: var(--on-feature); }
-  .lesson-section { scroll-margin-top: 100px; }
+  .lesson-section { scroll-margin-top: calc(100px + env(safe-area-inset-top, 0px)); }
 }
 @media (max-width: 800px) {
   .section-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }

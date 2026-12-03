@@ -16,7 +16,7 @@ export default defineConfig({
     registerType: 'autoUpdate',
     manifest: {
       name: 'LinguaLoop', short_name: 'LinguaLoop', description: 'Your language learning loop',
-      theme_color: '#245c4b', background_color: '#f7f8f5', display: 'standalone',
+      theme_color: '#f8f9fa', background_color: '#f8f9fa', display: 'standalone',
       start_url: '/', icons: [192, 512].map(size => ({src: `/icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png'})),
     },
     workbox: {
