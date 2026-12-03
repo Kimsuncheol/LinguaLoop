@@ -306,6 +306,50 @@ def test_chinese_pagination_and_serialization(monkeypatch):
     assert response.headers["Cache-Control"] == "no-store"
 
 
+def test_chinese_archive_across_many_pages(monkeypatch):
+    archive = [chinese_record(i, f"CHOSUN_{i}") for i in range(257, 0, -1)]
+    for article in archive[::7]:
+        article.update(expression=None, meanings=[], conversations=[], vocabulary=[])
+    by_id = {str(article["id"]): article for article in archive}
+    origin = "https://chinese.example"
+
+    def get(url, *, params, **kwargs):
+        if url == f"{origin}/api/articles":
+            assert params["per_page"] == 10
+            start = (params["page"] - 1) * 10
+            payload = {
+                "items": archive[start:start + 10],
+                "page": params["page"],
+                "per_page": 10,
+                "total": len(archive),
+                "pages": 26,
+            }
+        else:
+            assert url.startswith(f"{origin}/api/articles/")
+            assert params is None
+            payload = by_id[url.rsplit("/", 1)[-1]]
+        return Mock(status_code=200, json=lambda: payload)
+
+    upstream = Mock(side_effect=get)
+    monkeypatch.setattr(lessons.requests, "get", upstream)
+    api = chinese_client()
+    for page_index, offset in enumerate(range(0, len(archive), 10), start=1):
+        response = api.get(f"/api/lessons?language=zh&offset={offset}")
+        assert response.status_code == 200
+        assert upstream.call_count == page_index + offset
+        items = response.json["items"]
+        expected = archive[offset:offset + 10]
+        assert [item["id"] for item in items] == [str(article["id"]) for article in expected]
+        assert response.json["nextOffset"] == (offset + 10 if offset + 10 < len(archive) else None)
+        for item, article in zip(items, expected):
+            assert item["partial"] == (article["expression"] is None)
+            detail = api.get(f"/api/lessons/zh/{item['id']}")
+            assert detail.status_code == 200
+            assert detail.json == item
+
+    assert api.get("/api/lessons?language=zh&offset=257").json == {"items": [], "nextOffset": None}
+
+
 def test_chinese_detail_numeric_and_external_id_and_errors(monkeypatch):
     api = chinese_client()
     calls = []
