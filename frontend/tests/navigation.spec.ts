@@ -136,7 +136,7 @@ test("expression list bottom-right button returns to top and stays out of lesson
   await expect(button).toHaveCount(0);
 });
 
-test("the first skeleton and loaded card start at the same position below the language switch", async ({ page }) => {
+test("the first skeleton and loaded card start at the same position below the heading", async ({ page }) => {
   await fixture(page);
   let release = () => {};
   const pending = new Promise<void>((resolve) => { release = resolve; });
@@ -156,6 +156,7 @@ test("the first skeleton and loaded card start at the same position below the la
 });
 
 test("expression list scroll loads both languages and pauses on pagination errors", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
   await fixture(page);
   const requests: string[] = [];
   let fail = true;
@@ -304,28 +305,24 @@ test("language cards open separate lists and Home returns to the guarded dashboa
     return { x, y, width, height };
   }));
   expect(boxes[0]!.x).toBe(boxes[2]!.x);
-  expect(boxes[1]!.y).toBeGreaterThan(boxes[0]!.y);
+  expect(boxes[1]!.y).toBe(boxes[0]!.y);
+  expect(boxes[1]!.x).toBeGreaterThan(boxes[0]!.x);
   expect(boxes[2]!.y).toBeGreaterThan(boxes[1]!.y);
   for (const box of boxes) {
-    expect(box.width).toBeGreaterThan(box.height);
+    expect(Math.abs(box.width - box.height)).toBeLessThan(1);
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
   for (const name of ["Japanese", "Chinese", "English"]) {
     await page.getByRole("button", { name, exact: true }).click();
     await dashboard(page);
     await expect(page.getByRole("heading", { name: `${name} expressions`, exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Expression lists by language" })).toHaveCount(0);
     await page.reload();
     await dashboard(page);
     await page.goBack();
     await expect(cards).toHaveCount(3);
   }
   await page.getByRole("button", { name: "English", exact: true }).click();
-  const switcher = page.getByRole("navigation", { name: "Expression lists by language" });
-  await expect(switcher.getByRole("button", { name: "English" })).toHaveAttribute("aria-current", "page");
-  await switcher.getByRole("button", { name: "Chinese" }).click();
-  await expect(page.getByRole("heading", { name: "Chinese expressions" })).toBeVisible();
-  await page.goBack();
-  await expect(page.getByRole("heading", { name: "English expressions" })).toBeVisible();
   await page.locator(".lesson-card").first().click();
   await detail(page);
   await page.getByRole("link", { name: "LinguaLoop home", exact: true }).click();

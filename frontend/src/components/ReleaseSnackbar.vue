@@ -23,10 +23,10 @@ watch(snackbar, (element, _previous, cleanup) => {
 }, { flush: "post" });
 const storageKey = "lingualoop-dismissed-release";
 const visible = computed(() => {
+  if (release.value.id === current.id) return false;
   const lastDismissed = Date.parse(dismissed.value);
   return !Number.isFinite(lastDismissed) || Date.parse(release.value.id) > lastDismissed;
 });
-const updateAvailable = computed(() => release.value.id !== current.id);
 let interval: ReturnType<typeof setInterval> | undefined;
 let request: AbortController | undefined;
 
@@ -128,13 +128,13 @@ onUnmounted(() => {
 <template>
   <aside v-if="visible" ref="snackbar" class="release-snackbar" :aria-label="t('LinguaLoop update')">
     <div class="release-copy" role="status" aria-live="polite" aria-atomic="true">
-      <strong>{{ t(updateAvailable ? "Update available" : "Update installed") }}</strong>
+      <strong>{{ t("Update available") }}</strong>
       <p>{{ locale === 'ko' ? release.messageKo || t('A new update is available.') : release.message }}</p>
-      <span v-if="updateAvailable" id="update-refresh-note" class="sr-only">{{ t("Updating refreshes this page.") }}</span>
+      <span id="update-refresh-note" class="sr-only">{{ t("Updating refreshes this page.") }}</span>
       <p v-if="error">{{ t(error) }}</p>
     </div>
     <div class="release-actions">
-      <button v-if="updateAvailable" class="primary" aria-describedby="update-refresh-note" :disabled="refreshing" @click="refresh">
+      <button class="primary" aria-describedby="update-refresh-note" :disabled="refreshing" @click="refresh">
         {{ t(refreshing ? "Updating…" : "Update now") }}
       </button>
       <button class="text-button" :disabled="refreshing" :aria-label="t('Dismiss update notification')" @click="dismiss">{{ t("Dismiss") }}</button>

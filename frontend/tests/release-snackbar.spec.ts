@@ -1,11 +1,15 @@
 import { test, expect } from "@playwright/test";
 
 test("release snackbar stays at the bottom, dismisses, and announces each newer release", async ({ page }) => {
-  let release = { id: "2098-01-01T00:00:00.000Z", message: "First improvements" };
+  const olderRelease = { id: "2000-01-01T00:00:00.000Z", message: "Older build" };
+  let release = olderRelease;
   await page.route("**/api/auth/me", route => route.fulfill({ status: 401, json: { error: "unauthorized" } }));
   await page.route("**/app-release.json", route => route.fulfill({ json: release }));
-  await page.goto("/");
+  await Promise.all([page.waitForResponse("**/app-release.json"), page.goto("/")]);
   const snackbar = page.getByRole("complementary", { name: "LinguaLoop update" });
+  await expect(snackbar).toHaveCount(0);
+  release = { id: "2098-01-01T00:00:00.000Z", message: "First improvements" };
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(snackbar).toContainText("First improvements");
   await expect(snackbar).toHaveCSS("position", "fixed");
   const box = (await snackbar.boundingBox())!;
@@ -33,8 +37,11 @@ test("release snackbar stays at the bottom, dismisses, and announces each newer 
   expect(wrappedUpdate.y).toBeGreaterThanOrEqual(wrappedStatus.y + wrappedStatus.height);
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(snackbar).toBeVisible();
+  release = olderRelease;
   await Promise.all([
+    page.waitForResponse("**/app-release.json"),
     page.waitForEvent("load"),
     snackbar.getByRole("button", { name: "Update now" }).click(),
   ]);
+  await expect(snackbar).toHaveCount(0);
 });

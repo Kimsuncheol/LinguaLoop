@@ -79,7 +79,7 @@ const korean: Record<string, string> = {
   'Extracted from a lesson image with incomplete or uncertain text. If something looks off, compare the original.': '학습 이미지에서 추출한 내용에 누락되거나 불확실한 부분이 있습니다. 원본과 비교해 주세요.',
   'Loading dialogue bubbles': '대화 불러오는 중', 'Dialogue is unavailable for this lesson.': '이 학습 자료에는 제공된 대화가 없습니다.',
   'KOREAN TRANSLATION': '한국어 번역', 'Dialogue between characters A and B': 'A와 B의 대화',
-  'LinguaLoop update': 'LinguaLoop 업데이트', 'Update available': '업데이트 가능', 'Update installed': '업데이트 완료',
+  'LinguaLoop update': 'LinguaLoop 업데이트', 'Update available': '업데이트 가능',
   'Updating refreshes this page.': '업데이트하면 페이지가 새로고침됩니다.',
   'Updating…': '업데이트 중…', 'Update now': '지금 업데이트', 'Dismiss update notification': '업데이트 알림 닫기', 'Dismiss': '닫기',
   'Couldn’t load the update. Check your connection and try again.': '업데이트를 불러오지 못했습니다. 연결 상태를 확인하고 다시 시도하세요.',

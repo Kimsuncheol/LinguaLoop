@@ -585,20 +585,23 @@ h2 {
 }
 .language-grid {
   display: grid;
-  gap: 10px;
-  max-width: 640px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 480px;
   margin: 24px 0;
 }
 .language-card {
-  min-height: 56px;
+  aspect-ratio: 1;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
   color: var(--text);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 10px;
 }
 .language-icon {
   display: grid;
@@ -614,9 +617,6 @@ h2 {
 }
 .language-card-name { font-size: 16px; font-weight: 650; }
 .language-card .skeleton:not(.language-icon) { width: 32%; }
-.language-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.language-switch button { min-height: 44px; }
-.language-switch [aria-current="page"] { background: var(--button-bg); color: var(--on-feature); }
 .view.expression-list { padding-top: 16px; --lesson-card-gap: 12px; }
 .expression-list > .skeleton-view { padding-top: 0; }
 .expression-list.loading-more > .lesson-grid { margin-bottom: 0; }

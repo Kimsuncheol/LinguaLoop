@@ -226,15 +226,6 @@ onUnmounted(() => {
       <div class="section-heading">
         <h1 tabindex="-1">{{ t('{language} expressions', { language: languageName(language) }) }}</h1>
       </div>
-      <nav class="language-switch" :aria-label="t('Expression lists by language')">
-        <button
-          v-for="value in ['en', 'ja', 'zh'] as const"
-          :key="value"
-          class="secondary"
-          :aria-current="value === language ? 'page' : undefined"
-          @click="value !== language && openExpressions(value)"
-        >{{ languageName(value) }}</button>
-      </nav>
       <LoadingSkeleton
         :show-heading="false"
         v-if="loading && !state.items.length"
