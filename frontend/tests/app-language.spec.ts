@@ -43,7 +43,17 @@ test('signed-out users can copy the website link from the bento', async ({ page 
   });
   await page.goto('/');
   await expect(page.locator('.welcome')).toBeVisible();
-  await page.getByLabel('Open settings and account').click();
+  const menu = page.getByLabel('Open settings and account');
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const logo = (await page.locator('.brand-icon').boundingBox())!;
+    const dots = (await page.locator('.bento-dots').boundingBox())!;
+    const button = (await menu.boundingBox())!;
+    expect(width - dots.x - dots.width).toBeCloseTo(logo.x);
+    expect(button.width).toBeGreaterThanOrEqual(44);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+  }
+  await menu.click();
   await page.getByRole('button', { name: 'Share website', exact: true }).click();
   await expect(page.getByText('Website link copied', { exact: true })).toBeVisible();
   expect(links).toEqual([new URL('/', page.url()).href]);
