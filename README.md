@@ -73,7 +73,7 @@ Every production build generates `/app-release.json`. The fixed-bottom update sn
 Update that file with a brief user-facing summary whenever the app changes.
 Open tabs check for releases every minute while visible and when returning to
 the app, focusing its window, or reconnecting. Each new release displays an
-“Update recommended” snackbar with an “Update now” action, even if a previous
+“Update available” snackbar with an “Update now” action, even if a previous
 release was dismissed. After updating, the snackbar confirms the update is installed.
 Offline checks do not interrupt learning. The manifest is network-only and
 contains no user data.
@@ -115,7 +115,7 @@ with missing/invalid dates last and stable ID ordering for equal dates.
 ## English, Japanese, and Chinese library
 
 The signed-in dashboard links to English, Japanese, and Chinese expression lists through
-a two-column grid of rounded-square language cards. Each list has lesson cards and a back-to-top button. The library also has a desktop
+a stack of bordered language cards. Each list has a language switcher, lesson cards, and a back-to-top button. The library also has a desktop
 reader with a lesson sidebar. Japanese
 lessons preserve supplied readings, Korean meanings, examples, glossary and
 notes; Chinese lessons preserve simplified/traditional expressions, pinyin and

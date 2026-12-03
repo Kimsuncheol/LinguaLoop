@@ -164,8 +164,7 @@ onUnmounted(() => {
     :aria-label="t('Lesson library')"
   >
     <template v-if="view.kind === 'dashboard'">
-      <p class="eyebrow">{{ t("YOUR DAILY DOSE") }}</p>
-      <h1 tabindex="-1">{{ t("A little language,") }}<br />{{ t("every day.") }}</h1>
+      <h1 tabindex="-1">{{ t("Lesson library") }}</h1>
       <p class="muted">{{ t("Choose a language to explore its expressions.") }}</p>
       <nav class="language-grid" :aria-label="t('Expression lists by language')">
         <button
@@ -227,7 +226,15 @@ onUnmounted(() => {
       <div class="section-heading">
         <h1 tabindex="-1">{{ t('{language} expressions', { language: languageName(language) }) }}</h1>
       </div>
-      <p class="muted">{{ t("Real expressions. Useful context. Choose a lesson and make it yours.") }}</p>
+      <nav class="language-switch" :aria-label="t('Expression lists by language')">
+        <button
+          v-for="value in ['en', 'ja', 'zh'] as const"
+          :key="value"
+          class="secondary"
+          :aria-current="value === language ? 'page' : undefined"
+          @click="value !== language && openExpressions(value)"
+        >{{ languageName(value) }}</button>
+      </nav>
       <LoadingSkeleton
         :show-heading="false"
         v-if="loading && !state.items.length"
@@ -235,14 +242,13 @@ onUnmounted(() => {
       />
       <div v-if="state.items.length" class="lesson-grid">
         <button
-          v-for="(item, i) in state.items"
+          v-for="item in state.items"
           :key="item.id"
           class="lesson-card"
-          :class="{ featured: i === 0 }"
           @click="open(item)"
         >
           <span class="eyebrow"
-            >{{ languageName(language) }} · {{ lessonDate(item.date) }}</span
+            >{{ lessonDate(item.date) }}</span
           >
           <h2 :lang="language">
             {{ item.expression || item.title || t("Lesson text unavailable") }}
@@ -253,7 +259,6 @@ onUnmounted(() => {
           <p lang="ko">
             {{ item.meaning || t("Open the lesson to view available context.") }}
           </p>
-          <span class="card-action">{{ t("Open lesson →") }}</span>
         </button>
       </div>
       <LoadingSkeleton

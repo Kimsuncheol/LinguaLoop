@@ -177,7 +177,7 @@ async function signOut() {
     <main class="app-container app-content">
       <ReleaseSnackbar />
       <AppLanguage v-if="guestSettings" @back="closeGuestSettings" />
-      <LoadingSkeleton v-else-if="loading" :label="t('Loading your session')" />
+      <LoadingSkeleton v-else-if="loading" library :label="t('Loading your session')" />
       <div v-else-if="error" role="alert" class="error">
         <p>{{ t(error) }}</p>
         <button class="secondary" @click="session">{{ t("Try again") }}</button>

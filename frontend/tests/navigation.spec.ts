@@ -27,7 +27,7 @@ function lesson(id: string, language = "en") {
     })),
   };
 }
-async function fixture(page: Page) {
+async function fixture(page: Page, lessonIds = ["first", "second", "slow"]) {
   // Navigation checks dismiss release notices; snackbar behavior has its own suite.
   await page.addInitScript(() => localStorage.setItem("lingualoop-dismissed-release", "2099-01-01T00:00:00.000Z"));
   const control = { failed: false, release: () => {} };
@@ -45,7 +45,7 @@ async function fixture(page: Page) {
     if (url.pathname === "/api/lessons")
       return route.fulfill({
         json: {
-          items: ["first", "second", "slow"].map((id) =>
+          items: lessonIds.map((id) =>
             lesson(id, url.searchParams.get("language") || "en"),
           ),
           nextOffset: null,
@@ -73,26 +73,22 @@ const dashboard = (page: Page) =>
 const detail = (page: Page) =>
   expect(page.locator(".reader-content")).toBeVisible();
 // All data and authentication are fixture responses; tests never contact providers.
-test("dashboard and lesson cards stay striped while reader sections use dashed dividers", async ({ page }) => {
+test("library and lesson cards follow the monochrome theme while reader sections use dashed dividers", async ({ page }) => {
   await fixture(page);
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   const language = page.getByRole("button", { name: "English", exact: true });
   const footer = page.locator("footer");
-  await expect.poll(() => language.evaluate((card) => {
-    const stripe = getComputedStyle(card, "::before");
-    return [stripe.borderTopWidth, stripe.borderLeftWidth, stripe.borderBottomWidth, stripe.borderTopLeftRadius];
-  })).toEqual(["0px", "5px", "0px", "24px"]);
-  await expect(language).toHaveCSS("background-color", "rgb(20, 40, 32)");
+  await expect(language).toHaveCSS("border-left-width", "1px");
+  await expect(language).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(footer).toHaveCount(0);
 
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(language).toHaveCSS("background-color", "rgb(11, 22, 18)");
+  await expect(language).toHaveCSS("background-color", "rgb(20, 20, 20)");
   await language.click();
   const cards = page.locator(".lesson-card");
-  await expect(cards.first()).toHaveCSS("border-left-width", "5px");
-  await expect(cards.nth(1)).toHaveCSS("border-left-width", "5px");
-  await expect(cards.nth(1)).toHaveCSS("background-color", "rgb(11, 22, 18)");
+  await expect(cards.first()).toHaveCSS("border-left-width", "1px");
+  await expect(cards.nth(1)).toHaveCSS("background-color", "rgb(20, 20, 20)");
   await expect(footer).toHaveCount(0);
 
   await cards.first().click();
@@ -106,7 +102,7 @@ test("dashboard and lesson cards stay striped while reader sections use dashed d
 });
 
 test("expression list bottom-right button returns to top and stays out of lesson views", async ({ page }) => {
-  await fixture(page);
+  await fixture(page, Array.from({ length: 12 }, (_, i) => `lesson-${i}`));
   await page.goto("/");
   await page.getByRole("button", { name: "English", exact: true }).click();
   await dashboard(page);
@@ -140,7 +136,7 @@ test("expression list bottom-right button returns to top and stays out of lesson
   await expect(button).toHaveCount(0);
 });
 
-test("the first skeleton and loaded card start at the same position below the subtitle", async ({ page }) => {
+test("the first skeleton and loaded card start at the same position below the language switch", async ({ page }) => {
   await fixture(page);
   let release = () => {};
   const pending = new Promise<void>((resolve) => { release = resolve; });
@@ -307,10 +303,13 @@ test("language cards open separate lists and Home returns to the guarded dashboa
     const { x, y, width, height } = node.getBoundingClientRect();
     return { x, y, width, height };
   }));
-  expect(boxes[0]!.y).toBe(boxes[1]!.y);
   expect(boxes[0]!.x).toBe(boxes[2]!.x);
-  expect(boxes[2]!.y).toBeGreaterThan(boxes[0]!.y);
-  for (const box of boxes) expect(Math.abs(box.width - box.height)).toBeLessThan(1);
+  expect(boxes[1]!.y).toBeGreaterThan(boxes[0]!.y);
+  expect(boxes[2]!.y).toBeGreaterThan(boxes[1]!.y);
+  for (const box of boxes) {
+    expect(box.width).toBeGreaterThan(box.height);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
   for (const name of ["Japanese", "Chinese", "English"]) {
     await page.getByRole("button", { name, exact: true }).click();
     await dashboard(page);
@@ -321,6 +320,12 @@ test("language cards open separate lists and Home returns to the guarded dashboa
     await expect(cards).toHaveCount(3);
   }
   await page.getByRole("button", { name: "English", exact: true }).click();
+  const switcher = page.getByRole("navigation", { name: "Expression lists by language" });
+  await expect(switcher.getByRole("button", { name: "English" })).toHaveAttribute("aria-current", "page");
+  await switcher.getByRole("button", { name: "Chinese" }).click();
+  await expect(page.getByRole("heading", { name: "Chinese expressions" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "English expressions" })).toBeVisible();
   await page.locator(".lesson-card").first().click();
   await detail(page);
   await page.getByRole("link", { name: "LinguaLoop home", exact: true }).click();

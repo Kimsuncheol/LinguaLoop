@@ -127,14 +127,14 @@ onUnmounted(() => {
 
 <template>
   <aside v-if="visible" ref="snackbar" class="release-snackbar" :aria-label="t('LinguaLoop update')">
-    <div role="status" aria-live="polite" aria-atomic="true">
-      <strong>{{ t(updateAvailable ? "Update recommended" : "LinguaLoop has been updated") }}</strong>
+    <div class="release-copy" role="status" aria-live="polite" aria-atomic="true">
+      <strong>{{ t(updateAvailable ? "Update available" : "Update installed") }}</strong>
       <p>{{ locale === 'ko' ? release.messageKo || t('A new update is available.') : release.message }}</p>
-      <p v-if="updateAvailable">{{ t("Update now to get the latest improvements. Your page will refresh.") }}</p>
+      <span v-if="updateAvailable" id="update-refresh-note" class="sr-only">{{ t("Updating refreshes this page.") }}</span>
       <p v-if="error">{{ t(error) }}</p>
     </div>
     <div class="release-actions">
-      <button v-if="updateAvailable" class="primary" :disabled="refreshing" @click="refresh">
+      <button v-if="updateAvailable" class="primary" aria-describedby="update-refresh-note" :disabled="refreshing" @click="refresh">
         {{ t(refreshing ? "Updating…" : "Update now") }}
       </button>
       <button class="text-button" :disabled="refreshing" :aria-label="t('Dismiss update notification')" @click="dismiss">{{ t("Dismiss") }}</button>

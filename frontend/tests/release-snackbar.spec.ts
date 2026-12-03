@@ -14,13 +14,23 @@ test("release snackbar stays at the bottom, dismisses, and announces each newer 
   expect(box.x).toBeGreaterThanOrEqual(16);
   expect(box.x + box.width).toBeLessThanOrEqual(374);
   await expect(snackbar.getByRole("status")).toHaveAttribute("aria-live", "polite");
-  await expect(snackbar.getByRole("button", { name: "Update now" })).toBeVisible();
+  const update = snackbar.getByRole("button", { name: "Update now" });
+  const status = snackbar.getByRole("status");
+  await expect(update).toBeVisible();
+  const updateBox = (await update.boundingBox())!;
+  const statusBox = (await status.boundingBox())!;
+  expect(updateBox.x).toBeGreaterThanOrEqual(statusBox.x + statusBox.width);
+  expect(updateBox.height).toBeGreaterThanOrEqual(44);
   await snackbar.getByRole("button", { name: "Dismiss update notification" }).click();
   await expect(snackbar).toHaveCount(0);
-  release = { id: "2099-01-01T00:00:00.000Z", message: "Next improvements" };
+  release = { id: "2099-01-01T00:00:00.000Z", message: "Next improvements include redesigned lesson cards, compact updates, and more room to browse expressions." };
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(snackbar).toContainText("Next improvements");
-  await expect(snackbar.getByRole("button", { name: "Update now" })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect(update).toBeVisible();
+  const wrappedUpdate = (await update.boundingBox())!;
+  const wrappedStatus = (await status.boundingBox())!;
+  expect(wrappedUpdate.y).toBeGreaterThanOrEqual(wrappedStatus.y + wrappedStatus.height);
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(snackbar).toBeVisible();
   await Promise.all([
