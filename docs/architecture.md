@@ -10,7 +10,7 @@ The browser calls Flask over `/api` on the same origin. Vite supplies the proxy 
 
 ## Data
 
-PostgreSQL stores accounts from Kakao and Google using unique provider-prefixed IDs. The initial schema also defines courses, ordered lesson membership, external lesson references, enrollments, and per-lesson progress. Lesson content still comes from the existing feeds. Course and progress tables are available for future application features. Flask derives account identity from the signed session.
+PostgreSQL stores accounts from Kakao and Google using unique provider-prefixed IDs. The initial schema also defines courses, ordered lesson membership, external lesson references, enrollments, and per-lesson progress. A refreshable PostgreSQL import stores expressions, examples, and dialogue from the existing feeds. The lesson routes continue reading those feeds directly. Course and progress tables are available for future application features. Flask derives account identity from the signed session.
 
 Deployments without `DATABASE_URL` still use Firestore for account writes during migration. With PostgreSQL configured, writes go to PostgreSQL and a database failure returns a sanitized 503. The browser accesses account data through Flask.
 

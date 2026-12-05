@@ -54,3 +54,36 @@ CREATE TABLE IF NOT EXISTS lesson_progress (
     completed_at timestamptz,
     PRIMARY KEY (user_id, lesson_id)
 );
+
+CREATE TABLE IF NOT EXISTS expressions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    lesson_id uuid NOT NULL REFERENCES lessons (id),
+    position integer NOT NULL CHECK (position > 0),
+    text text NOT NULL,
+    reading text,
+    meaning text,
+    usage_note text,
+    UNIQUE (lesson_id, position)
+);
+
+CREATE TABLE IF NOT EXISTS expression_examples (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    expression_id uuid NOT NULL REFERENCES expressions (id) ON DELETE CASCADE,
+    position integer NOT NULL CHECK (position > 0),
+    sentence text NOT NULL,
+    reading text,
+    translation text,
+    UNIQUE (expression_id, position)
+);
+
+CREATE TABLE IF NOT EXISTS dialogue_lines (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    lesson_id uuid NOT NULL REFERENCES lessons (id),
+    position integer NOT NULL CHECK (position > 0),
+    speaker text,
+    text text,
+    reading text,
+    translation text,
+    CHECK (text IS NOT NULL OR translation IS NOT NULL),
+    UNIQUE (lesson_id, position)
+);

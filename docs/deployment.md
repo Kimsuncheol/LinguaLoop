@@ -134,3 +134,14 @@ the cutover. Keep Firestore data available during verification.
 
 Verify the public site and API after deployment, then sign in with each
 configured OAuth provider and verify that PostgreSQL records the login.
+
+### Import lesson expressions
+
+Apply the updated schema with `flask --app app:create_app init-postgres`,
+then run `flask --app app:create_app import-lessons` using the same PostgreSQL
+connection and feed configuration as the API. The Cloud Run import job can
+repeat both steps. To retry one feed locally, pass `--language en`, `--language ja`,
+or `--language zh` to `import-lessons`. A completed page stays committed if a
+later page fails. Reruns update matching lessons by language and upstream ID.
+Dialogue and translation are imported as complete text blocks to preserve
+the source formatting. The app continues fetching and displaying the live feeds.

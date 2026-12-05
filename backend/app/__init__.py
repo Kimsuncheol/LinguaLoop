@@ -56,9 +56,11 @@ def create_app(test_config=None):
     from .routes.auth import auth
     from .routes.health import health
     from .routes.lessons import lessons
+    from .services.lesson_import import import_lessons
     from .services.postgres import init_postgres
 
     app.cli.add_command(init_postgres)
+    app.cli.add_command(import_lessons)
     app.register_blueprint(lessons, url_prefix="/api")
     app.register_blueprint(auth, url_prefix="/api/auth")
     app.register_blueprint(health, url_prefix="/api")
