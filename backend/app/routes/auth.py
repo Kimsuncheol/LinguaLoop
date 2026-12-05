@@ -11,9 +11,19 @@ from flask import Blueprint, current_app, jsonify, redirect, request, session
 from google.auth.exceptions import GoogleAuthError, TransportError
 from google.auth.transport.requests import Request as GoogleRequest
 from google.oauth2.id_token import verify_oauth2_token
-from ..services.firebase import save_user
+from psycopg import Error as PostgresError
+from ..services import postgres
+from ..services.firebase import save_user as save_firestore_user
 
 auth = Blueprint("auth", __name__)
+
+
+def save_user(user):
+    if current_app.config["DATABASE_URL"]:
+        postgres.save_user(user)
+    else:
+        save_firestore_user(user)
+
 
 @auth.get("/kakao/login")
 def login():
@@ -55,7 +65,11 @@ def callback():
 
 
 def sign_in(user):
-    save_user(user)
+    try:
+        save_user(user)
+    except PostgresError as error:
+        current_app.logger.warning("Account persistence failed: %s", type(error).__name__)
+        return jsonify(error="account_storage_unavailable"), 503
     session.clear()
     session.permanent = True
     session["user"] = user

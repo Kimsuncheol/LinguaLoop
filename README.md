@@ -1,6 +1,6 @@
 # LinguaLoop
 
-Vue 3 PWA + Flask + Kakao Login + Firebase Cloud Firestore, with backend adapters for Notion and Google Drive.
+Vue 3 PWA + Flask + Kakao and Google Login + PostgreSQL, with backend adapters for Notion and Google Drive.
 
 ```text
 frontend/                 Vue 3 + TypeScript + Vite PWA
@@ -8,7 +8,7 @@ frontend/                 Vue 3 + TypeScript + Vite PWA
   public/                 Install icons
 backend/
   app/routes/             Health and Kakao authentication endpoints
-  app/services/           Firestore, Notion, Google Drive adapters
+  app/services/           PostgreSQL, Firestore migration, Notion, Google Drive adapters
   tests/                  Offline HTTP/auth tests
 firebase/                 Deny-all browser Firestore rules
 docs/                    Architecture and integration decisions
@@ -40,12 +40,12 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. Vite proxies `/api` to Flask. Health and the anonymous landing page work without provider credentials; login requires Kakao and Firebase configuration.
+Open http://localhost:5173. Vite proxies `/api` to Flask. Health and the anonymous landing page work without provider credentials; login requires an OAuth provider and account storage configuration.
 
 ## Provider setup
 
 1. **Kakao:** create an application in Kakao Developers, enable Kakao Login, and register exactly `http://localhost:5173/api/auth/kakao/callback` as a redirect URI. Set its REST API key and client secret in `backend/.env`. Nickname is optional; the app falls back to “Learner”. The UI says “Continue with KakaoTalk”; authentication uses Kakao Account's web OAuth flow, whose available sign-in methods are controlled by Kakao.
-2. **Firebase:** create a project and Firestore database. Set `FIREBASE_PROJECT_ID` and configure Application Default Credentials with `GOOGLE_APPLICATION_CREDENTIALS` pointing to a service account JSON file outside the repo. Grant only necessary Firestore IAM permissions. Deploy browser-denying rules with `firebase deploy --only firestore:rules --project YOUR_PROJECT_ID` using the Firebase CLI. Flask's Admin SDK bypasses these rules, so backend authorization is mandatory.
+2. **PostgreSQL:** create a database and set `DATABASE_URL` in `backend/.env` with a PostgreSQL connection string. Run `.venv/bin/flask --app app:create_app init-postgres` from `backend/` to install the schema. For migration and deployment, see [PostgreSQL deployment](docs/deployment.md#postgresql).
 3. **Notion:** create an internal integration, give it read access, share intended pages with it, and set `NOTION_TOKEN`. The adapter pins API version `2025-09-03`. No content routes are exposed yet.
 4. **Google Drive:** enable the Drive API, create a separate service account, share intended resources with its email, and set `GOOGLE_DRIVE_CREDENTIALS` to its JSON path outside the repo. The adapter uses read-only scopes. Personal Drive accounts require an additional user OAuth flow; Kakao login does not grant Drive access.
 

@@ -86,7 +86,7 @@ firebase deploy --only firestore:rules --project YOUR_PROJECT_ID
 - Visit `https://YOUR_PROJECT_ID.web.app` and a nested SPA path.
 - `/api/health` must return JSON with `status: ok`, not the SPA HTML.
 - `/api/auth/me` must return 401 before signing in.
-- After configuring Kakao, verify login sets the secure HttpOnly `__session` cookie, writes the Firestore user document, and returns to the Hosting origin.
+- After configuring Kakao, verify login sets the secure HttpOnly `__session` cookie, writes the account in the configured database, and returns to the Hosting origin.
 - Verify logout clears the session.
 - Check the production manifest, service worker, and installation on a supported device. Auth and APIs require a network.
 
@@ -114,3 +114,23 @@ reject signed-out access, health remains OK, and the new release manifest is
 served. Authenticated provider/UI checks require a valid Kakao session. Cold
 external services may need a retry; their availability is independent of Flask
 health. No scraping or provider database writes occur in LinguaLoop.
+
+## PostgreSQL
+
+Use PostgreSQL 16 on Cloud SQL in `asia-east1` in `lingualoop-kr-2026`.
+Attach the Cloud SQL instance to Cloud Run and grant the runtime account
+`roles/cloudsql.client`. Store the connection string in Secret Manager and
+reference it as `DATABASE_URL`. For a Unix socket, use a libpq connection
+string such as `dbname=lingualoop user=lingualoop password=PASSWORD host=/cloudsql/PROJECT:REGION:INSTANCE`.
+
+Before sending traffic to a PostgreSQL-enabled revision, run
+`flask --app app:create_app init-postgres --import-firestore` in an environment
+with access to both databases. A Cloud Run job can use the backend image,
+Cloud SQL attachment, Secret Manager settings, and runtime service account.
+Set `FIREBASE_PROJECT_ID=lingualoop-kr-2026` for the import. Schema setup and
+profile imports can be retried. The import preserves newer SQL login records.
+Rerun the import after switching Hosting to capture profiles written during
+the cutover. Keep Firestore data available during verification.
+
+Verify the public site and API after deployment, then sign in with each
+configured OAuth provider and verify that PostgreSQL records the login.

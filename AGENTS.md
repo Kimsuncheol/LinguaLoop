@@ -3,8 +3,8 @@
 ## Stack and boundaries
 - Frontend: Vue 3 Composition API, TypeScript, Vite, installable PWA.
 - Backend: Flask application factory and route blueprints.
-- Identity: Kakao Login OAuth authorization-code flow handled by Flask.
-- Database: Firebase Cloud Firestore through the backend Admin SDK.
+- Identity: Kakao and Google OAuth authorization-code flows handled by Flask.
+- Database: Cloud SQL for PostgreSQL through Flask. The Firestore Admin SDK supports legacy account migration.
 - External content: Notion API and Google Drive API through backend service modules.
 - Deployment: Firebase Hosting serves frontend/dist; /api routes to Flask on Cloud Run (lingualoop-api, asia-east1).
 - Keep Flask's cookie name __session: Firebase Hosting strips other incoming cookies.
@@ -35,7 +35,7 @@
 - Validate one-time OAuth state and expiry before exchanging authorization codes.
 - Session cookies are HttpOnly, SameSite=Lax, and Secure in production.
 - Mutations must keep CSRF protection; do not enable permissive CORS.
-- Authorize every user's resource access in Flask; Admin SDK bypasses Firestore rules.
+- Authorize every user's resource access in Flask. The migration Admin SDK bypasses Firestore rules.
 - Never trust a client-supplied user ID. Scope user data to the authenticated session.
 - Do not cache /api responses or authenticated content in the service worker.
 - Set timeouts on network requests; return sanitized provider errors.

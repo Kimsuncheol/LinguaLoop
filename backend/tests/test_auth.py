@@ -42,8 +42,13 @@ def test_successful_callback_keeps_tokens_out_of_session(monkeypatch):
     monkeypatch.setattr(auth.requests, "post", Mock(return_value=token))
     monkeypatch.setattr(auth.requests, "get", Mock(return_value=profile))
     saved = Mock()
-    monkeypatch.setattr(auth, "save_user", saved)
-    api = client()
+    monkeypatch.setattr(auth.postgres, "save_user", saved)
+    api = create_app({
+        "TESTING": True,
+        "SECRET_KEY": "test-only",
+        "SESSION_COOKIE_SECURE": False,
+        "DATABASE_URL": "postgresql://test",
+    }).test_client()
     with api.session_transaction() as session:
         session["oauth_state"] = "valid-state"
         session["oauth_started"] = time.time()
@@ -53,6 +58,21 @@ def test_successful_callback_keeps_tokens_out_of_session(monkeypatch):
     with api.session_transaction() as session:
         assert "private-token" not in str(dict(session))
     assert api.get("/api/auth/kakao/callback?code=valid&state=valid-state").status_code == 400
+
+
+def test_postgres_failure_does_not_sign_in(monkeypatch):
+    from app.routes import auth
+
+    def unavailable(user):
+        raise auth.PostgresError("private connection details")
+
+    monkeypatch.setattr(auth.postgres, "save_user", unavailable)
+    app = create_app({"SECRET_KEY": "test-only", "DATABASE_URL": "postgresql://test"})
+    with app.test_request_context():
+        response, status = auth.sign_in({"id": "kakao:123", "name": "Learner"})
+        assert status == 503
+        assert response.json == {"error": "account_storage_unavailable"}
+        assert "user" not in auth.session
 
 
 def test_firebase_hosting_session_cookie(monkeypatch):
