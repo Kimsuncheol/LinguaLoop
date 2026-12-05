@@ -87,3 +87,11 @@ CREATE TABLE IF NOT EXISTS dialogue_lines (
     CHECK (text IS NOT NULL OR translation IS NOT NULL),
     UNIQUE (lesson_id, position)
 );
+
+ALTER TABLE lesson_sources
+    ADD COLUMN IF NOT EXISTS list_payload jsonb,
+    ADD COLUMN IF NOT EXISTS publication_at timestamptz;
+
+CREATE INDEX IF NOT EXISTS lesson_sources_list_order
+    ON lesson_sources (source, publication_at DESC NULLS LAST, external_id)
+    WHERE list_payload IS NOT NULL;

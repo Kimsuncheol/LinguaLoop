@@ -1,4 +1,4 @@
 {
-  "message": "LinguaLoop added database storage for lesson expressions and examples.",
-  "messageKo": "LinguaLoop에 학습 표현과 예문을 저장하는 데이터베이스 기능이 추가되었습니다."
+  "message": "English, Japanese, and Chinese expression lists now load from the LinguaLoop database.",
+  "messageKo": "영어, 일본어, 중국어 표현 목록을 이제 LinguaLoop 데이터베이스에서 불러옵니다."
 }

@@ -95,22 +95,19 @@ See [Firebase deployment](docs/deployment.md) for project setup, secrets, deploy
 Set `SCRAPER_API_URL` in the Flask environment to the trusted base origin of the
 English scraper (for example `http://127.0.0.1:8000` locally, HTTPS in production).
 Optionally set `SCRAPER_API_TOKEN` if the upstream accepts a Bearer token. These
-settings stay server-side. The user must sign in with Kakao before `/api/lessons`
+settings stay server-side. The user must sign in before `/api/lessons`
 can read the shared lesson collection. No scraper mutations are exposed.
 
 The library opens a lesson's dialogue, explanation and vocabulary. Missing fields remain unavailable, with
 links to the original Chosun lesson image and article. All initial and paginated
 loads use skeletons; provider failures have a retry action.
 
-English lists use the scraper's read-only `/_dev/test-site/series/saved` feed
-with `limit=6` and `offset`. Despite its legacy path, this is the existing saved
-lesson feed used by the scraper website: it sorts by lesson publication date
-before pagination and includes full lesson fields. The configured English
-service must have that route enabled (verified on the current hosted service).
-The generic `/api/v1/articles` feed sorts by import time and is deliberately not
-used as a fallback. Detail requests still use `/api/v1/articles/:id`.
-Cards from all loaded pages are also sorted by their displayed publication dates,
-with missing/invalid dates last and stable ID ordering for equal dates.
+English, Japanese, and Chinese lists read the imported catalog in PostgreSQL,
+ordered by publication time with stable ID ordering for ties and undated
+lessons last. Refresh the catalog with `import-lessons` after new lessons
+appear in the feeds. English imports use the read-only
+`/_dev/test-site/series/saved` feed. Lesson details still use the upstream
+detail endpoints.
 
 ## English, Japanese, and Chinese library
 
@@ -144,9 +141,7 @@ Authenticated endpoints, all network-only and `Cache-Control: no-store`:
 - `GET /api/lessons/en/:id`, `GET /api/lessons/ja/:id`, and `GET /api/lessons/zh/:id`: full lesson content.
 
 The list returns `{items, nextOffset}`. Use the returned offset, or stop when
-it is null. Language defaults to English for existing clients. Japanese offsets
-map to upstream ten-record pages; English uses upstream publication-ordered offset pagination without
-extra detail fan-out. Invalid language/offset/ID returns 400, signed-out access
+it is null. Language defaults to English for existing clients. PostgreSQL returns six records per English page and ten per Japanese or Chinese page. Invalid language/offset/ID returns 400, signed-out access
 401, absent/unready detail 404, and provider/configuration failures a sanitized
 503. Detail IDs must use letters, digits, underscores or hyphens (max 200).
 No upstream provenance, credentials or arbitrary image hosts are exposed.

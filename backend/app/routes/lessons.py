@@ -1,7 +1,8 @@
 import re
 import requests
 from flask import Blueprint, jsonify, request, session
-from ..services.lessons import LessonNotFound, LessonsUnavailable, detail, page
+from ..services.lesson_catalog import list_page
+from ..services.lessons import LessonNotFound, LessonsUnavailable, detail
 
 lessons = Blueprint("lessons", __name__)
 
@@ -28,7 +29,7 @@ def list_lessons():
             raise ValueError()
     except ValueError:
         return jsonify(error="invalid_offset"), 400
-    return unavailable(lambda: page(offset, language))
+    return unavailable(lambda: list_page(offset, language))
 
 
 @lessons.get("/lessons/<language>/<article_id>")

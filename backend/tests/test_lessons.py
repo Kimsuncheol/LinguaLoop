@@ -1,6 +1,16 @@
 from unittest.mock import Mock
+
+import pytest
+
+from app.routes import lessons as lesson_routes
 from app import create_app
 from app.services import lessons
+
+
+@pytest.fixture
+def use_feed_listing(monkeypatch):
+    """Exercise the import feeds through the existing serialization tests."""
+    monkeypatch.setattr(lesson_routes, "list_page", lessons.page)
 
 
 def client():
@@ -29,6 +39,7 @@ def test_validation_and_missing_configuration():
     assert api.get('/api/lessons').status_code == 503
 
 
+@pytest.mark.usefixtures("use_feed_listing")
 def test_adapter_serializes_only_lesson_content(monkeypatch):
     def get(url, **kwargs):
         assert url == "https://scraper.example/_dev/test-site/series/saved"
@@ -46,6 +57,7 @@ def test_adapter_serializes_only_lesson_content(monkeypatch):
     assert 'not-for-browser' not in response.text
 
 
+@pytest.mark.usefixtures("use_feed_listing")
 def test_upstream_failure_is_sanitized(monkeypatch):
     monkeypatch.setattr(lessons.requests, 'get', Mock(side_effect=lessons.requests.Timeout('private token')))
     api = client(); sign_in(api)
@@ -90,6 +102,7 @@ def test_languages_and_ids_validated_before_upstream(monkeypatch):
     get.assert_not_called()
 
 
+@pytest.mark.usefixtures("use_feed_listing")
 def test_japanese_pagination_and_serialization(monkeypatch):
     def get(url, **kwargs):
         assert url == 'https://japanese.example/api/articles'
@@ -125,6 +138,7 @@ def test_detail_not_found_pending_mismatch_and_sanitized_errors(monkeypatch):
     assert api.get('/api/lessons/ja/j1').json['expressions'][0]['text'] == 'なるほど'
 
 
+@pytest.mark.usefixtures("use_feed_listing")
 def test_japanese_final_page_and_missing_configuration(monkeypatch):
     monkeypatch.setattr(lessons.requests, 'get', Mock(return_value=Mock(status_code=200, json=lambda: {'articles': [japanese_record()], 'total': 21})))
     assert japanese_client().get('/api/lessons?language=ja&offset=20').json['nextOffset'] is None
@@ -151,6 +165,7 @@ def test_image_links_reject_untrusted_hosts():
         assert lessons.safe_image_url(url) is None
 
 
+@pytest.mark.usefixtures("use_feed_listing")
 def test_publication_feed_preserves_pagination_and_does_not_fan_out(monkeypatch):
     def get(url, **kwargs):
         assert url.endswith("/_dev/test-site/series/saved")
@@ -173,6 +188,7 @@ def test_publication_feed_preserves_pagination_and_does_not_fan_out(monkeypatch)
     assert mocked.call_count == 2
 
 
+@pytest.mark.usefixtures("use_feed_listing")
 def test_unavailable_date_ordered_feed_fails_without_unsorted_fallback(monkeypatch):
     api = client(); sign_in(api)
     for status in [404, 503]:
@@ -261,6 +277,7 @@ def chinese_client():
     return api
 
 
+@pytest.mark.usefixtures("use_feed_listing")
 def test_chinese_pagination_and_serialization(monkeypatch):
     def get(url, **kwargs):
         assert url == "https://chinese.example/api/articles"
@@ -306,6 +323,7 @@ def test_chinese_pagination_and_serialization(monkeypatch):
     assert response.headers["Cache-Control"] == "no-store"
 
 
+@pytest.mark.usefixtures("use_feed_listing")
 def test_chinese_archive_across_many_pages(monkeypatch):
     archive = [chinese_record(i, f"CHOSUN_{i}") for i in range(257, 0, -1)]
     for article in archive[::7]:
@@ -381,3 +399,45 @@ def test_chinese_detail_numeric_and_external_id_and_errors(monkeypatch):
     assert unconfigured.get("/api/lessons?language=zh").status_code == 503
     assert unconfigured.get("/api/lessons/zh/42").status_code == 503
 
+
+
+@pytest.mark.parametrize(("language", "size"), [("en", 6), ("ja", 10), ("zh", 10)])
+def test_expression_list_reads_postgres_only(monkeypatch, language, size):
+    from app.services import lesson_catalog
+
+    connection = Mock()
+    database = Mock()
+    database.__enter__ = Mock(return_value=connection)
+    database.__exit__ = Mock(return_value=False)
+    monkeypatch.setattr(lesson_catalog, "connect", lambda: database)
+    upstream = Mock(side_effect=AssertionError("list must use PostgreSQL"))
+    monkeypatch.setattr(lessons.requests, "get", upstream)
+    cards = [{"id": str(i), "language": language, "expression": "Stored"} for i in range(size + 1)]
+    connection.execute.return_value.fetchall.side_effect = [
+        [(item,) for item in cards],
+        [(cards[-1],)],
+    ]
+    api = create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE_URL": "postgresql://test"}).test_client()
+    sign_in(api)
+    path = f"/api/lessons?language={language}"
+    first = api.get(path)
+    assert first.json == {"items": cards[:-1], "nextOffset": size}
+    assert first.headers["Cache-Control"] == "no-store"
+    assert api.get(f"{path}&offset={size}").json == {"items": cards[-1:], "nextOffset": None}
+    assert [call.args[1] for call in connection.execute.call_args_list] == [
+        (language, size + 1, 0), (language, size + 1, size),
+    ]
+    upstream.assert_not_called()
+
+
+def test_database_list_failure_is_sanitized(monkeypatch):
+    from app.services import lesson_catalog
+
+    monkeypatch.setattr(
+        lesson_catalog, "connect", Mock(side_effect=lesson_catalog.Error("private database details"))
+    )
+    api = create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE_URL": "postgresql://test"}).test_client()
+    sign_in(api)
+    response = api.get("/api/lessons?language=zh")
+    assert response.status_code == 503
+    assert response.json == {"error": "lessons_unavailable"}

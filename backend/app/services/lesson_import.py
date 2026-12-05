@@ -7,7 +7,9 @@ import psycopg
 import requests
 from flask import current_app
 from flask.cli import with_appcontext
+from psycopg.types.json import Jsonb
 
+from .lesson_catalog import publication_timestamp
 from .lessons import LessonNotFound, LessonsUnavailable, page
 from .postgres import connect
 
@@ -30,18 +32,24 @@ def store_lesson(connection, language, item):
         ).fetchone()
         connection.execute(
             """
-            INSERT INTO lesson_sources (source, external_id, lesson_id, source_url)
-            VALUES (%s, %s, %s, %s)
+            INSERT INTO lesson_sources (source, external_id, lesson_id)
+            VALUES (%s, %s, %s)
             """,
-            (language, external_id, lesson_id, item["sourceUrl"]),
+            (language, external_id, lesson_id),
         )
     else:
         lesson_id, = source
         connection.execute("UPDATE lessons SET title = %s WHERE id = %s", (title, lesson_id))
-        connection.execute(
-            "UPDATE lesson_sources SET source_url = %s WHERE source = %s AND external_id = %s",
-            (item["sourceUrl"], language, external_id),
-        )
+
+    connection.execute(
+        """
+        UPDATE lesson_sources
+        SET source_url = %s, list_payload = %s, publication_at = %s
+        WHERE source = %s AND external_id = %s
+        """,
+        (item["sourceUrl"], Jsonb({**item, "id": external_id}),
+         publication_timestamp(item["date"]), language, external_id),
+    )
 
     for position, expression in enumerate(item["expressions"], start=1):
         expression_id, = connection.execute(
