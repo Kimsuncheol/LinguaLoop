@@ -19,6 +19,9 @@ def create_app(test_config=None):
         CHINESE_SCRAPER_API_URL=os.getenv("CHINESE_SCRAPER_API_URL", ""),
         CHINESE_SCRAPER_API_TOKEN=os.getenv("CHINESE_SCRAPER_API_TOKEN", ""),
         FRONTEND_URL=os.getenv("FRONTEND_URL", "http://localhost:5173"),
+        GOOGLE_OAUTH_CLIENT_ID=os.getenv("GOOGLE_OAUTH_CLIENT_ID"),
+        GOOGLE_OAUTH_CLIENT_SECRET=os.getenv("GOOGLE_OAUTH_CLIENT_SECRET"),
+        GOOGLE_OAUTH_REDIRECT_URI=os.getenv("GOOGLE_OAUTH_REDIRECT_URI"),
         # Firebase Hosting forwards only this cookie to Cloud Run.
         SESSION_COOKIE_NAME="__session",
         SESSION_COOKIE_HTTPONLY=True,

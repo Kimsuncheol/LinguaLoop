@@ -1,4 +1,4 @@
 {
-  "message": "The system navigation area follows the app’s appearance on supported devices.",
-  "messageKo": "지원되는 기기에서 시스템 탐색 영역이 앱 화면 모드에 맞춰 바뀝니다."
+  "message": "LinguaLoop supports Google sign-in when enabled.",
+  "messageKo": "Google 로그인이 설정되면 LinguaLoop에서 사용할 수 있습니다."
 }

@@ -49,6 +49,7 @@ const korean: Record<string, string> = {
   'Keep your language': '언어 학습을', 'learning in motion.': '꾸준히 이어가세요.',
   'English, Japanese, and Chinese expressions, Korean meanings, and examples that make them stick.': '영어, 일본어, 중국어 표현을 한국어 뜻과 예문으로 익혀 보세요.',
   'Continue with KakaoTalk →': '카카오톡으로 시작하기 →', 'A little language, every day.': '매일 조금씩, 새로운 언어.',
+  'Continue with Google': 'Google로 계속하기',
   'READ · RECALL · REPEAT': '읽고 · 떠올리고 · 반복하세요', 'Your next expression': '다음 표현이', 'is waiting.': '기다리고 있어요.',
   'Learn it in context. Make it your own.': '문맥 속에서 배우고, 나만의 표현으로 만드세요.',
   'Choose a language to explore its expressions.': '표현을 살펴볼 학습 언어를 선택하세요.',

@@ -44,6 +44,10 @@ NOTION_VERSION: '2025-09-03'
 
 Register that exact callback URI in Kakao Developers. For a custom domain or non-default Hosting site, use its origin for both URLs. The initial backend can serve health/session endpoints with only the signing secret; Kakao login returns 503 until Kakao credentials are configured.
 
+To enable Google sign-in, configure the audience and branding in [Google Auth Platform](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) and create a **Web application** OAuth client. Register `https://lingualoop-kr-2026.web.app/api/auth/google/callback` as the exact production redirect URI. For local development, register `http://localhost:5173/api/auth/google/callback` on a separate development client.
+
+Set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_REDIRECT_URI` on Cloud Run using `--update-env-vars`. Store the client secret in Secret Manager, grant the runtime account access to it, and set `GOOGLE_OAUTH_CLIENT_SECRET` using `--update-secrets`. Deploy the backend before Hosting so the rewrite pins the revision with the new configuration. The sign-in page shows Google after all three settings are present. Google and Kakao identities currently have separate user records.
+
 Set `NOTION_TOKEN` through Secret Manager when enabling Notion. Drive's current adapter expects a separate credential file: mount its secret at a file path and set `GOOGLE_DRIVE_CREDENTIALS` to that path. No integration credentials belong in the image or frontend build.
 
 ## Deploy backend, then frontend

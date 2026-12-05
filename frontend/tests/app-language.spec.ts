@@ -14,6 +14,26 @@ async function settings(page: Page) {
   await page.locator('.bento-panel button', { hasText: /^(App language|앱 언어)$/ }).click();
   await expect(page.locator('.app-language-view h1')).toBeVisible();
 }
+test('Google sign-in appears alongside Kakao when enabled', async ({ page }) => {
+  await fixture(page);
+  await page.goto('/');
+  const google = page.getByRole('link', { name: 'Continue with Google' });
+  const kakao = page.getByRole('link', { name: /Continue with KakaoTalk/ });
+  await expect(kakao).toBeVisible();
+  await expect(google).toHaveCount(0);
+  await page.route('**/api/auth/me', route => route.fulfill({
+    status: 401,
+    headers: { 'X-LinguaLoop-Google-Sign-In': 'available' },
+    json: { error: 'unauthenticated' },
+  }));
+  await page.route('**/api/auth/google/login', route => route.fulfill({ body: 'Google login entry' }));
+  await page.reload();
+  await expect(kakao).toBeVisible();
+  await expect(google).toHaveAttribute('href', '/api/auth/google/login');
+  await google.click();
+  await expect(page).toHaveURL(/\/api\/auth\/google\/login$/);
+});
+
 test('system bar color follows explicit and system appearance modes', async ({ page }) => {
   await fixture(page);
   await page.emulateMedia({ colorScheme: 'dark' });

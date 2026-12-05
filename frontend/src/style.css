@@ -315,6 +315,7 @@ h2 {
 }
 .primary,
 .secondary,
+.google-sign-in,
 .kakao {
   display: inline-flex;
   justify-content: center;
@@ -338,7 +339,27 @@ h2 {
 .kakao {
   background: #fee500;
   color: #191919;
+}
+.sign-in-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin: 24px 0 12px;
+}
+.google-sign-in {
+  gap: 10px;
+  padding-inline: 12px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  font-family: "Google Sans", system-ui, sans-serif;
+  font-weight: 500;
+}
+.google-sign-in img { display: block; flex-shrink: 0; border-radius: 2px; }
+:root[data-theme="dark"] .google-sign-in {
+  background: #131314;
+  color: #e3e3e3;
+  border-color: #8e918f;
 }
 .text-button {
   background: transparent;

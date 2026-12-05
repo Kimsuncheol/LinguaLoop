@@ -2,7 +2,7 @@
 import { t } from "./services/appLanguage";
 import { appearance, setAppearance } from "./services/appearance";
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
-import { currentUser, logout, type User } from "./services/api";
+import { currentSession, logout, type User } from "./services/api";
 import { shareOrCopy } from "./services/share";
 import AppLanguage from "./components/AppLanguage.vue";
 import LessonLibrary from "./components/LessonLibrary.vue";
@@ -69,6 +69,7 @@ function dismissBento() {
 onMounted(() => document.addEventListener("click", closeBento));
 onUnmounted(() => document.removeEventListener("click", closeBento));
 const user = ref<User | null>(null),
+  googleSignIn = ref(false),
   loading = ref(true),
   signingOut = ref(false),
   error = ref("");
@@ -76,7 +77,9 @@ async function session() {
   loading.value = true;
   error.value = "";
   try {
-    user.value = await currentUser();
+    const account = await currentSession();
+    user.value = account.user;
+    googleSignIn.value = account.googleSignIn;
   } catch (cause) {
     error.value = (cause as Error).message;
   } finally {
@@ -187,9 +190,13 @@ async function signOut() {
         <p class="eyebrow">{{ t("MAKE A LITTLE ROOM FOR LANGUAGES") }}</p>
         <h1>{{ t("Keep your language") }}<br />{{ t("learning in motion.") }}</h1>
         <p class="intro">{{ t("English, Japanese, and Chinese expressions, Korean meanings, and examples that make them stick.") }}</p>
-        <a class="kakao" href="/api/auth/kakao/login"
-          >{{ t("Continue with KakaoTalk →") }}</a
-        >
+        <div class="sign-in-options">
+          <a class="kakao" href="/api/auth/kakao/login">{{ t("Continue with KakaoTalk →") }}</a>
+          <a v-if="googleSignIn" class="google-sign-in" href="/api/auth/google/login">
+            <img src="/google-sign-in-icon.png" alt="" width="20" height="20" />
+            {{ t("Continue with Google") }}
+          </a>
+        </div>
         <p class="muted">{{ t("A little language, every day.") }}</p>
         <div class="welcome-preview" aria-hidden="true">
           <span class="eyebrow">{{ t("READ · RECALL · REPEAT") }}</span>
