@@ -1,6 +1,6 @@
 """Import the shared lesson feeds into PostgreSQL."""
 
-import re
+from time import sleep
 
 import click
 import psycopg
@@ -13,9 +13,10 @@ from .postgres import connect
 
 
 def store_lesson(connection, language, item):
-    external_id = str(item["id"])
-    if item["language"] != language or not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", external_id):
-        raise LessonsUnavailable()
+    source_id = item["id"]
+    if item["language"] != language or not isinstance(source_id, (str, int)) or not str(source_id).strip():
+        raise LessonsUnavailable("invalid source record")
+    external_id = str(source_id)
 
     source = connection.execute(
         "SELECT lesson_id FROM lesson_sources WHERE source = %s AND external_id = %s",
@@ -91,6 +92,18 @@ def store_lesson(connection, language, item):
         connection.execute("DELETE FROM dialogue_lines WHERE lesson_id = %s", (lesson_id,))
 
 
+def fetch_page(offset, language):
+    for delay in (1, 3, None):
+        try:
+            return page(offset, language)
+        except (LessonsUnavailable, requests.RequestException) as error:
+            if delay is None:
+                raise LessonsUnavailable(
+                    f"feed request failed at offset {offset} ({type(error).__name__})"
+                ) from None
+            sleep(delay)
+
+
 def import_language(language):
     offset = 0
     count = 0
@@ -99,11 +112,11 @@ def import_language(language):
         connection.execute("SELECT pg_advisory_lock(hashtext(%s))", (f"lesson-import:{language}",))
         connection.commit()
         while offset is not None:
-            listing = page(offset, language)
+            listing = fetch_page(offset, language)
             items = listing["items"]
             next_offset = listing["nextOffset"]
             if next_offset is not None and (not items or not isinstance(next_offset, int) or next_offset <= offset):
-                raise LessonsUnavailable()
+                raise LessonsUnavailable(f"invalid pagination at offset {offset}")
             with connection.transaction():
                 for item in items:
                     store_lesson(connection, language, item)
@@ -123,7 +136,10 @@ def import_lessons(languages):
     for language in dict.fromkeys(languages or ("en", "ja", "zh")):
         try:
             count = import_language(language)
-        except (LessonNotFound, LessonsUnavailable, requests.RequestException, psycopg.Error,
+        except LessonsUnavailable as error:
+            click.echo(f"{language}: import stopped ({error}).", err=True)
+            failures.append(language)
+        except (LessonNotFound, requests.RequestException, psycopg.Error,
                 KeyError, TypeError, ValueError, AttributeError) as error:
             click.echo(f"{language}: import stopped ({type(error).__name__}).", err=True)
             failures.append(language)

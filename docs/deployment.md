@@ -99,7 +99,7 @@ The lesson library uses these server-only origins:
 ```text
 ENGLISH_SCRAPER_API_URL=https://english-scrapper.onrender.com
 JAPANESE_SCRAPER_API_URL=https://japanese-scraper.onrender.com
-CHINESE_SCRAPER_API_URL=https://chinese-scrapper-1011934259293.asia-northeast3.run.app
+CHINESE_SCRAPER_API_URL=https://chinese-scrapper-6qssyur7la-du.a.run.app
 ```
 
 Keep existing runtime configuration and Secret Manager references when updating

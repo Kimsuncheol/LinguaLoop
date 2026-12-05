@@ -132,7 +132,7 @@ Server-only configuration (trusted base origins, without API paths):
 
 The documented hosted origins are `https://english-scrapper.onrender.com`,
 `https://japanese-scraper.onrender.com`, and
-`https://chinese-scrapper-1011934259293.asia-northeast3.run.app`. These are external read-only sources;
+`https://chinese-scrapper-6qssyur7la-du.a.run.app`. These are external read-only sources;
 LinguaLoop does not trigger ingestion or access their separate Firebase projects.
 Render cold starts may require retrying a request. Requests have bounded timeouts.
 
