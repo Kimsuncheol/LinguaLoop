@@ -106,8 +106,8 @@ English, Japanese, and Chinese lists read the imported catalog in PostgreSQL,
 ordered by publication time with stable ID ordering for ties and undated
 lessons last. Refresh the catalog with `import-lessons` after new lessons
 appear in the feeds. English imports use the read-only
-`/_dev/test-site/series/saved` feed. Lesson details still use the upstream
-detail endpoints.
+`/_dev/test-site/series/saved` feed. Lesson details also read the stored
+catalog, including meanings, dialogue, and vocabulary.
 
 ## English, Japanese, and Chinese library
 
@@ -142,7 +142,7 @@ Authenticated endpoints, all network-only and `Cache-Control: no-store`:
 
 The list returns `{items, nextOffset}`. Use the returned offset, or stop when
 it is null. Language defaults to English for existing clients. PostgreSQL returns six records per English page and ten per Japanese or Chinese page. Invalid language/offset/ID returns 400, signed-out access
-401, absent/unready detail 404, and provider/configuration failures a sanitized
+401, absent/unready detail 404, and database/configuration failures a sanitized
 503. Detail IDs must use letters, digits, underscores or hyphens (max 200).
 No upstream provenance, credentials or arbitrary image hosts are exposed.
 

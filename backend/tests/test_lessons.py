@@ -13,6 +13,11 @@ def use_feed_listing(monkeypatch):
     monkeypatch.setattr(lesson_routes, "list_page", lessons.page)
 
 
+@pytest.fixture
+def use_feed_detail(monkeypatch):
+    monkeypatch.setattr(lesson_routes, "detail", lessons.detail)
+
+
 def client():
     return create_app({"TESTING": True, "SECRET_KEY": "test", "SCRAPER_API_URL": "https://scraper.example"}).test_client()
 
@@ -124,6 +129,7 @@ def test_japanese_pagination_and_serialization(monkeypatch):
     assert response.headers['Cache-Control'] == 'no-store'
 
 
+@pytest.mark.usefixtures("use_feed_detail")
 def test_detail_not_found_pending_mismatch_and_sanitized_errors(monkeypatch):
     api = japanese_client()
     for response, expected in [(Mock(status_code=404), 404),
@@ -139,6 +145,7 @@ def test_detail_not_found_pending_mismatch_and_sanitized_errors(monkeypatch):
 
 
 @pytest.mark.usefixtures("use_feed_listing")
+@pytest.mark.usefixtures("use_feed_detail")
 def test_japanese_final_page_and_missing_configuration(monkeypatch):
     monkeypatch.setattr(lessons.requests, 'get', Mock(return_value=Mock(status_code=200, json=lambda: {'articles': [japanese_record()], 'total': 21})))
     assert japanese_client().get('/api/lessons?language=ja&offset=20').json['nextOffset'] is None
@@ -148,6 +155,7 @@ def test_japanese_final_page_and_missing_configuration(monkeypatch):
     assert api.get('/api/lessons/ja/j1').status_code == 503
 
 
+@pytest.mark.usefixtures("use_feed_detail")
 def test_english_detail_and_independent_tokens(monkeypatch):
     def get(url, **kwargs):
         assert url == 'https://english.example/api/v1/articles/abc'
@@ -324,6 +332,7 @@ def test_chinese_pagination_and_serialization(monkeypatch):
 
 
 @pytest.mark.usefixtures("use_feed_listing")
+@pytest.mark.usefixtures("use_feed_detail")
 def test_chinese_archive_across_many_pages(monkeypatch):
     archive = [chinese_record(i, f"CHOSUN_{i}") for i in range(257, 0, -1)]
     for article in archive[::7]:
@@ -368,6 +377,7 @@ def test_chinese_archive_across_many_pages(monkeypatch):
     assert api.get("/api/lessons?language=zh&offset=257").json == {"items": [], "nextOffset": None}
 
 
+@pytest.mark.usefixtures("use_feed_detail")
 def test_chinese_detail_numeric_and_external_id_and_errors(monkeypatch):
     api = chinese_client()
     calls = []
@@ -441,3 +451,47 @@ def test_database_list_failure_is_sanitized(monkeypatch):
     response = api.get("/api/lessons?language=zh")
     assert response.status_code == 503
     assert response.json == {"error": "lessons_unavailable"}
+
+
+@pytest.mark.parametrize(("language", "article_id"), [("en", "abc"), ("ja", "abc"), ("zh", "42")])
+def test_detail_returns_stored_reader_content(monkeypatch, language, article_id):
+    from app.services import lesson_catalog
+
+    item = {
+        "id": article_id, "language": language,
+        "meaning": "저장된 뜻", "explanation": "The stored meaning explanation.",
+        "dialogue": "A: Stored dialogue.", "translation": "A: 저장된 대화.",
+        "words": "Stored glossary", "vocabulary": [{"text": "Stored word"}],
+    }
+    connection = Mock()
+    database = Mock()
+    database.__enter__ = Mock(return_value=connection)
+    database.__exit__ = Mock(return_value=False)
+    monkeypatch.setattr(lesson_catalog, "connect", lambda: database)
+    upstream = Mock(side_effect=AssertionError("detail must use PostgreSQL"))
+    monkeypatch.setattr(lessons.requests, "get", upstream)
+    connection.execute.return_value.fetchone.side_effect = [(item,), None]
+    api = create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE_URL": "postgresql://test"}).test_client()
+    sign_in(api)
+    response = api.get(f"/api/lessons/{language}/{article_id}")
+    assert response.json == item
+    assert response.headers["Cache-Control"] == "no-store"
+    assert connection.execute.call_args.args[1] == (language, article_id)
+    assert api.get(f"/api/lessons/{language}/0").status_code == 404
+    upstream.assert_not_called()
+
+
+def test_chinese_detail_preserves_source_url_alias(monkeypatch):
+    from app.services import lesson_catalog
+
+    connection = Mock()
+    database = Mock()
+    database.__enter__ = Mock(return_value=connection)
+    database.__exit__ = Mock(return_value=False)
+    monkeypatch.setattr(lesson_catalog, "connect", lambda: database)
+    item = {"id": "42", "language": "zh"}
+    connection.execute.return_value.fetchone.side_effect = [None, (item,)]
+    api = create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE_URL": "postgresql://test"}).test_client()
+    sign_in(api)
+    assert api.get("/api/lessons/zh/CHOSUN_ID").json == item
+    assert connection.execute.call_args.args[1] == ("CHOSUN_ID",)

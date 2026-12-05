@@ -144,7 +144,7 @@ repeat both steps. To retry one feed locally, pass `--language en`, `--language 
 or `--language zh` to `import-lessons`. A completed page stays committed if a
 later page fails. Reruns update matching lessons by language and upstream ID.
 Dialogue and translation are imported as complete text blocks to preserve
-the source formatting. The app reads expression lists from PostgreSQL for all three languages and
-fetches lesson details from the feeds. Apply the schema and import all three
+the source formatting. The app reads expression lists and lesson details from PostgreSQL for all
+three languages. Apply the schema and import all three
 languages before routing traffic to a revision that reads the PostgreSQL
-catalog. Rerun the import job to refresh the lists.
+catalog. Rerun the import job to refresh both lists and lesson details.

@@ -1,8 +1,8 @@
 import re
 import requests
 from flask import Blueprint, jsonify, request, session
-from ..services.lesson_catalog import list_page
-from ..services.lessons import LessonNotFound, LessonsUnavailable, detail
+from ..services.lesson_catalog import detail, list_page
+from ..services.lessons import LessonNotFound, LessonsUnavailable
 
 lessons = Blueprint("lessons", __name__)
 
