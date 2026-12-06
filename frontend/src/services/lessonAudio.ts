@@ -3,20 +3,18 @@ import type { Lesson } from "./lessons";
 
 export function useLessonAudio(lesson: () => Lesson) {
   const active = ref<string>();
-  const loading = ref(false);
   const failed = ref(false);
   let player: HTMLAudioElement | undefined;
 
   function stop() {
     if (player) {
-      player.onplaying = player.onended = player.onerror = null;
+      player.onended = player.onerror = null;
       player.pause();
       player.removeAttribute("src");
       player.load();
       player = undefined;
     }
     active.value = undefined;
-    loading.value = false;
   }
 
   async function play(clip: string) {
@@ -29,8 +27,6 @@ export function useLessonAudio(lesson: () => Lesson) {
     const audio = new Audio(`/api/lessons/${language}/${encodeURIComponent(id)}/audio/${clip}`);
     player = audio;
     active.value = clip;
-    loading.value = true;
-    audio.onplaying = () => { loading.value = false; };
     audio.onended = stop;
     audio.onerror = () => {
       stop();
@@ -52,5 +48,5 @@ export function useLessonAudio(lesson: () => Lesson) {
   });
   onUnmounted(stop);
 
-  return { active, loading, failed, play };
+  return { active, failed, play };
 }

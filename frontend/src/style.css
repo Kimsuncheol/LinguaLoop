@@ -679,7 +679,6 @@ h2 {
 }
 .lesson-share-button:hover { background: var(--surface-soft); }
 .expression-play { background: transparent; border: 0; padding: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
-.expression-play:hover, .expression-play[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .2em; }
 .lesson-audio-status {
   position: fixed;
   z-index: 9;

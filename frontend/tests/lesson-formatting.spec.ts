@@ -292,7 +292,11 @@ for (const width of [390, 1200]) {
       await control.scrollIntoViewIfNeeded();
       const before = await snapshot();
       await control.click();
-      await expect(page.getByRole("status").filter({ hasText: "Loading lesson audio" })).toBeVisible();
+      await expect(page.locator(".lesson-audio-status")).toBeEmpty();
+      if (control === expression) {
+        await expect(expression).toHaveAttribute("aria-pressed", "true");
+        await expect(expression).toHaveCSS("text-decoration-line", "none");
+      }
       expect(await snapshot()).toEqual(before);
       await page.evaluate(event => {
         document.dispatchEvent(new CustomEvent("test-audio-event", { detail: event }));
@@ -300,7 +304,7 @@ for (const width of [390, 1200]) {
       if (event === "error") {
         await expect(page.getByRole("status").filter({ hasText: "Lesson audio is unavailable" })).toBeVisible();
       } else {
-        await expect(page.getByText("Loading lesson audio…", { exact: true })).toHaveCount(0);
+        await expect(page.locator(".lesson-audio-status")).toBeEmpty();
       }
       expect(await snapshot()).toEqual(before);
     }

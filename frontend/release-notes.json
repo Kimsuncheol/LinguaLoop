@@ -1,4 +1,4 @@
 {
-  "message": "Lesson content stays in place when you tap to play audio.",
-  "messageKo": "음성을 재생하려고 탭해도 학습 내용의 위치가 바뀌지 않습니다."
+  "message": "Tap to hear lesson audio without an underline or loading message.",
+  "messageKo": "밑줄이나 로딩 메시지 없이 탭하여 학습 음성을 들을 수 있어요."
 }

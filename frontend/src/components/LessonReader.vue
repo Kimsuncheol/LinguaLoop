@@ -9,8 +9,7 @@ import { lessonShareText } from "../services/lessonShare";
 import { shareOrCopy } from "../services/share";
 import type { Lesson } from "../services/lessons";
 const props = defineProps<{ lesson: Lesson }>();
-const { active, loading, failed, play } = useLessonAudio(() => props.lesson);
-const audioStatus = computed(() => loading.value ? "Loading lesson audio…" : failed.value ? "Lesson audio is unavailable right now." : "");
+const { active, failed, play } = useLessonAudio(() => props.lesson);
 const japaneseExamples = computed(() => ({
   intro: "",
   separateTranslation: null,
@@ -151,7 +150,7 @@ function navigate(event: KeyboardEvent) {
     <p v-if="lesson.meaning" class="meaning" lang="ko">{{ lesson.meaning }}</p>
     <Teleport to="body">
       <div class="lesson-audio-status" role="status">
-        <span v-if="audioStatus">{{ t(audioStatus) }}</span>
+        <span v-if="failed">{{ t("Lesson audio is unavailable right now.") }}</span>
       </div>
     </Teleport>
     <p v-if="shareStatus" class="muted" role="status">{{ shareStatus }}</p>
