@@ -32,6 +32,11 @@ apply()
 
 // Source text belongs to the course; pass only interface messages to this catalog.
 const korean: Record<string, string> = {
+  'Main navigation': '주 메뉴', 'Library': '라이브러리', 'Review': '복습', 'Settings': '설정',
+  'Appearance': '화면 모드', 'Use your device appearance.': '기기의 화면 모드 설정을 따릅니다.',
+  'Always use the light theme.': '항상 라이트 테마를 사용합니다.',
+  'Always use the dark theme.': '항상 다크 테마를 사용합니다.',
+  'Your review list is empty.': '복습 목록이 비어 있습니다.', 'Browse library': '라이브러리 둘러보기',
   'Listen to all examples': '예문 전체 듣기', 'Listen to this example': '이 예문 듣기',
   'Stop example audio': '예문 재생 정지',
   'Lesson audio is unavailable right now.': '지금은 학습 음성을 재생할 수 없습니다.',

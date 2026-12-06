@@ -14,8 +14,11 @@ test("release snackbar stays at the bottom, dismisses, and announces each newer 
   await expect(snackbar).not.toContainText("First improvements");
   await expect(snackbar).toHaveCSS("position", "fixed");
   const box = (await snackbar.boundingBox())!;
-  expect(box.y + box.height).toBeLessThanOrEqual(844);
-  expect(box.y + box.height).toBeGreaterThan(810);
+  const nav = (await page.getByRole('navigation', { name: 'Main navigation' }).boundingBox())!;
+  const navGap = nav.y - (box.y + box.height);
+  expect(navGap).toBeGreaterThanOrEqual(0);
+  expect(navGap).toBeLessThanOrEqual(20);
+  expect(nav.y + nav.height).toBe(844);
   expect(box.x).toBeGreaterThanOrEqual(16);
   expect(box.x + box.width).toBeLessThanOrEqual(374);
   await expect(snackbar.getByRole("status")).toHaveAttribute("aria-live", "polite");

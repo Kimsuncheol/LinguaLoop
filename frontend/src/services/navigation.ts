@@ -8,10 +8,12 @@ import {
 } from "vue";
 import type { Language } from "./lessons";
 
+export type PanelView = "settings" | "appearance" | "app-language" | "review";
+
 export type LibraryView =
   | { kind: "dashboard"; language: Language }
   | { kind: "expressions"; language: Language }
-  | { kind: "app-language"; language: Language }
+  | { kind: PanelView; language: Language }
   | { kind: "lesson"; language: Language; ids: string[] };
 interface ExitGuard {
   id: string;
@@ -52,7 +54,8 @@ function savedEntry(value: unknown): Entry | null {
     return e.depth > 0 ? { ...e, view: { kind: "expressions", language: v.language }, scroll: 0 } : null;
   }
   if (v.kind === "dashboard") return e.depth === 0 ? e : null;
-  if (v.kind === "expressions" || v.kind === "app-language") return e.depth > 0 ? e : null;
+  if (["expressions", "settings", "appearance", "app-language", "review"].includes(v.kind))
+    return e.depth > 0 ? e : null;
   if (
     v.kind !== "lesson" ||
     e.depth === 0 ||

@@ -113,7 +113,10 @@ test("expression list bottom-right button returns to top and stays out of lesson
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   const bounds = (await button.boundingBox())!;
   expect(bounds.x + bounds.width).toBeGreaterThan(350);
-  expect(bounds.y + bounds.height).toBeGreaterThan(800);
+  const nav = (await page.getByRole('navigation', { name: 'Main navigation' }).boundingBox())!;
+  const navGap = nav.y - (bounds.y + bounds.height);
+  expect(navGap).toBeGreaterThanOrEqual(0);
+  expect(navGap).toBeLessThanOrEqual(24);
   await button.click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expect(button).toHaveCount(0);

@@ -191,3 +191,33 @@ test('invalid saved preference defaults to System and session network errors are
   await expect(page.getByRole('alert')).toContainText('로그인 정보를 불러오지 못했습니다.');
   await expect(page.getByRole('button', { name: '다시 시도', exact: true })).toBeVisible();
 });
+
+for (const signedIn of [false, true]) {
+  test(`bottom navigation and settings hierarchy for ${signedIn ? 'members' : 'guests'}`, async ({ page }) => {
+    await fixture(page, signedIn);
+    await page.goto('/');
+    const nav = page.getByRole('navigation', { name: 'Main navigation' });
+    const tab = (name: string) => nav.getByRole('button', { name });
+    await expect(tab('Library')).toHaveAttribute('aria-current', 'page');
+    await tab('Settings').click();
+    const preferences = page.locator('.settings-list');
+    await expect(tab('Settings')).toHaveAttribute('aria-current', 'page');
+    await preferences.getByRole('button', { name: 'Appearance System' }).click();
+    await page.getByRole('radio', { name: /Dark/ }).check();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.reload();
+    await expect(page.getByRole('radio', { name: /Dark/ })).toBeChecked();
+    await page.goBack();
+    await expect(preferences.getByRole('button', { name: 'Appearance Dark' })).toBeVisible();
+    await preferences.getByRole('button', { name: 'App language System' }).click();
+    await page.getByRole('radio', { name: /English/ }).check();
+    await page.getByRole('button', { name: '← Back', exact: true }).click();
+    await expect(preferences.getByRole('button', { name: 'App language English' })).toBeVisible();
+    await tab('Review').click();
+    await expect(tab('Review')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByText('Your review list is empty.')).toBeVisible();
+    await page.getByRole('button', { name: 'Browse library' }).click();
+    await expect(tab('Library')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator(signedIn ? '.language-grid' : '.welcome')).toBeVisible();
+  });
+}

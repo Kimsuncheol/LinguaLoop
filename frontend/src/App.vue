@@ -4,15 +4,19 @@ import { appearance, setAppearance } from "./services/appearance";
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { currentSession, logout, type User } from "./services/api";
 import { shareOrCopy } from "./services/share";
+import type { PanelView } from "./services/navigation";
+import AppearanceView from "./components/AppearanceView.vue";
+import SettingsView from "./components/SettingsView.vue";
+import ReviewView from "./components/ReviewView.vue";
 import AppLanguage from "./components/AppLanguage.vue";
 import LessonLibrary from "./components/LessonLibrary.vue";
 import LoadingSkeleton from "./components/LoadingSkeleton.vue";
 import ReleaseSnackbar from "./components/ReleaseSnackbar.vue";
 const library = ref<InstanceType<typeof LessonLibrary> | null>(null);
 function goHome() {
-  if (guestSettings.value) { closeGuestSettings(); return; }
+  if (guestPanel.value) { window.history.go(-guestDepth()); return; }
   if (library.value) library.value.home();
-  else window.location.replace("/");
+  else window.scrollTo({ top: 0, behavior: "instant" });
 }
 const bento = ref<HTMLDetailsElement | null>(null);
 const websiteUrl = new URL("/", window.location.origin).href;
@@ -29,30 +33,55 @@ async function shareWebsite() {
     websiteShareField.value?.select();
   }
 }
-const guestSettings = ref(Boolean(window.history.state?.lingualoopGuestSettings));
-let guestScroll = 0;
-function closeGuestSettings() { window.history.back(); }
-function syncGuestSettings() {
-  const wasOpen = guestSettings.value;
-  guestSettings.value = Boolean(window.history.state?.lingualoopGuestSettings);
-  void nextTick(() => {
-    if (guestSettings.value) document.querySelector<HTMLElement>('.app-language-view h1')?.focus();
-    else if (wasOpen) window.scrollTo({ top: guestScroll, behavior: 'instant' });
-  });
-}
-function openAppLanguage() {
-  if (bento.value) bento.value.open = false;
-  if (library.value) library.value.openAppLanguage();
-  else if (!guestSettings.value) {
-    guestScroll = window.scrollY;
-    window.history.pushState({ ...window.history.state, lingualoopGuestSettings: true }, '');
-    syncGuestSettings();
-    window.scrollTo({ top: 0, behavior: 'instant' });
+function readGuestPanel(): PanelView | null {
+  const value = window.history.state?.lingualoopGuestSettings;
+  switch (value) {
+    case true: return 'app-language'; // Restore entries written by earlier releases.
+    case 'settings':
+    case 'appearance':
+    case 'app-language':
+    case 'review':
+      return value;
+    default: return null;
   }
 }
+const guestPanel = ref(readGuestPanel());
+function guestDepth() { return window.history.state?.lingualoopGuestDepth || 1; }
+let guestScroll = 0;
+function closeGuestPanel() { window.history.back(); }
+function syncGuestPanel() {
+  const previous = guestPanel.value;
+  guestPanel.value = readGuestPanel();
+  if (previous === guestPanel.value) return;
+  void nextTick(() => {
+    if (guestPanel.value) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      document.querySelector<HTMLElement>('.view h1')?.focus({ preventScroll: true });
+    } else if (previous) window.scrollTo({ top: guestScroll, behavior: 'instant' });
+  });
+}
+function openPanel(panel: PanelView) {
+  if (bento.value) bento.value.open = false;
+  if (library.value) library.value.openPanel(panel);
+  else if (guestPanel.value !== panel) {
+    if (!guestPanel.value) guestScroll = window.scrollY;
+    window.history.pushState({
+      ...window.history.state,
+      lingualoopGuestSettings: panel,
+      lingualoopGuestDepth: guestPanel.value ? guestDepth() + 1 : 1,
+    }, '');
+    syncGuestPanel();
+  }
+}
+const activeTab = computed(() => {
+  const current = guestPanel.value ?? library.value?.view.kind;
+  if (current === 'review') return 'Review';
+  if (current === 'settings' || current === 'appearance' || current === 'app-language') return 'Settings';
+  return 'Library';
+});
 const appearanceLabel = (value: string) => t(value === 'system' ? 'System' : value === 'light' ? 'Light' : 'Dark');
-onMounted(() => window.addEventListener('popstate', syncGuestSettings));
-onUnmounted(() => window.removeEventListener('popstate', syncGuestSettings));
+onMounted(() => window.addEventListener('popstate', syncGuestPanel));
+onUnmounted(() => window.removeEventListener('popstate', syncGuestPanel));
 const nextAppearance = computed(() =>
   appearance.value === "system" ? "light" : appearance.value === "light" ? "dark" : "system",
 );
@@ -134,11 +163,17 @@ async function signOut() {
               </svg>
               <span class="menu-tile-label appearance-mode" aria-live="polite">{{ appearanceLabel(appearance) }}</span>
             </button>
-            <button class="menu-tile" :disabled="loading" @click="openAppLanguage">
+            <button class="menu-tile" :disabled="loading" @click="openPanel('app-language')">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z" />
               </svg>
               <span class="menu-tile-label">{{ t('App language') }}</span>
+            </button>
+            <button class="menu-tile" type="button" :disabled="loading" @click="openPanel('settings')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+              <span class="menu-tile-label">{{ t('Settings') }}</span>
             </button>
             <div v-if="loading" class="menu-tile menu-tile-loading" role="status" :aria-label="t('Loading account')">
               <span class="skeleton menu-icon-skeleton" aria-hidden="true"></span>
@@ -179,7 +214,10 @@ async function signOut() {
     </header>
     <main class="app-container app-content">
       <ReleaseSnackbar />
-      <AppLanguage v-if="guestSettings" @back="closeGuestSettings" />
+      <AppLanguage v-if="guestPanel === 'app-language'" @back="closeGuestPanel" />
+      <AppearanceView v-else-if="guestPanel === 'appearance'" @back="closeGuestPanel" />
+      <SettingsView v-else-if="guestPanel === 'settings'" @open="openPanel" />
+      <ReviewView v-else-if="guestPanel === 'review'" @library="goHome" />
       <LoadingSkeleton v-else-if="loading" library :label="t('Loading your session')" />
       <div v-else-if="error" role="alert" class="error">
         <p>{{ t(error) }}</p>
@@ -205,5 +243,21 @@ async function signOut() {
         </div>
       </section>
     </main>
+    <nav class="bottom-nav" :aria-label="t('Main navigation')">
+      <div class="bottom-nav-items">
+        <button type="button" :aria-current="activeTab === 'Library' ? 'page' : undefined" @click="goHome">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14" /></svg>
+          {{ t('Library') }}
+        </button>
+        <button type="button" :aria-current="activeTab === 'Review' ? 'page' : undefined" :disabled="loading" @click="openPanel('review')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 6v5h5m4-4v5l3 2" /></svg>
+          {{ t('Review') }}
+        </button>
+        <button type="button" :aria-current="activeTab === 'Settings' ? 'page' : undefined" :disabled="loading" @click="openPanel('settings')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="8" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="10" cy="18" r="2" /></svg>
+          {{ t('Settings') }}
+        </button>
+      </div>
+    </nav>
   </div>
 </template>

@@ -10,7 +10,10 @@ import {
   lessonDate,
   newestLessonFirst,
 } from "../services/lessons";
-import { useLibraryNavigation, type LibraryView } from "../services/navigation";
+import { useLibraryNavigation, type LibraryView, type PanelView } from "../services/navigation";
+import AppearanceView from "./AppearanceView.vue";
+import SettingsView from "./SettingsView.vue";
+import ReviewView from "./ReviewView.vue";
 import AppLanguage from "./AppLanguage.vue";
 import ExitConfirmation from "./ExitConfirmation.vue";
 import LoadingSkeleton from "./LoadingSkeleton.vue";
@@ -86,11 +89,11 @@ async function restoreView(target: LibraryView) {
   detailError.value = "";
   selected.value = null;
   language.value = target.language;
-  if (target.kind === "dashboard" || target.kind === "app-language") return;
   if (target.kind === "expressions") {
     if (!state.value.loaded) await load();
     return;
   }
+  if (target.kind !== "lesson") return;
   const controller = new AbortController();
   detailController = controller;
   detailLoading.value = true;
@@ -139,8 +142,8 @@ watch(
   },
   { flush: "post" },
 );
-function openAppLanguage() { navigate({ kind: "app-language", language: language.value }); }
-defineExpose({ home, openAppLanguage });
+function openPanel(kind: PanelView) { navigate({ kind, language: language.value }); }
+defineExpose({ home, openPanel, view });
 onUnmounted(() => {
   loadMoreObserver?.disconnect();
   listController?.abort();
@@ -149,6 +152,9 @@ onUnmounted(() => {
 </script>
 <template>
   <AppLanguage v-if="view.kind === 'app-language'" @back="back" />
+  <AppearanceView v-if="view.kind === 'appearance'" @back="back" />
+  <SettingsView v-if="view.kind === 'settings'" @open="openPanel" />
+  <ReviewView v-if="view.kind === 'review'" @library="home" />
   <BackToTop v-if="view.kind === 'expressions'" />
   <ExitConfirmation
     :open="exitRequested"
@@ -158,7 +164,7 @@ onUnmounted(() => {
   />
   <p v-if="exitHint" class="hint" role="status">{{ t("Press Back once more to leave the app.") }}</p>
   <section
-    v-if="view.kind !== 'app-language'"
+    v-if="view.kind === 'dashboard' || view.kind === 'expressions' || view.kind === 'lesson'"
     class="view"
     :class="{ 'expression-list': view.kind === 'expressions', 'loading-more': loading && state.items.length > 0 }"
     :aria-label="t('Lesson library')"
