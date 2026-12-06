@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { t } from "../services/appLanguage";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import LessonAudio from "./LessonAudio.vue";
 import LessonMeaning from "./LessonMeaning.vue";
 import LessonDialogue from "./LessonDialogue.vue";
 import { vocabularyItems } from "../services/vocabulary";
@@ -129,6 +130,7 @@ function navigate(event: KeyboardEvent) {
     </div>
     <p v-if="lesson.reading" class="reading" :lang="lesson.language">{{ lesson.reading }}</p>
     <p v-if="lesson.meaning" class="meaning" lang="ko">{{ lesson.meaning }}</p>
+    <LessonAudio :key="`${lesson.language}:${lesson.id}`" :lesson="lesson" />
     <p v-if="shareStatus" class="muted" role="status">{{ shareStatus }}</p>
     <label v-if="sharedText" class="lesson-share-copy">
       {{ t("Copy this lesson text") }}

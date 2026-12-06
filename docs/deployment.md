@@ -148,3 +148,21 @@ the source formatting. The app reads expression lists and lesson details from Po
 three languages. Apply the schema and import all three
 languages before routing traffic to a revision that reads the PostgreSQL
 catalog. Rerun the import job to refresh both lists and lesson details.
+
+### Generate lesson audio
+
+Run `init-postgres` before the first audio release. After importing or editing
+lessons, run `flask --app app:create_app generate-lesson-audio` from the
+backend directory in a Python 3.12 environment with both `requirements.txt`
+and `requirements-audio.txt` installed. This CPU batch worker downloads Kokoro's
+Apache-2.0 model and voices from Hugging Face. Its first run also needs access
+to the language packages' model downloads. Keep the regular API image on
+`requirements.txt`.
+
+The worker accepts repeated `--language` flags and an optional `--limit` on
+new clips per language. Reruns skip audio for identical text and generate new
+clips when the source text changes. The API serves the current expression and
+the first usable example or English dialogue line as authenticated MP3
+responses. Korean translation, meaning, and pronunciation-guide fields are
+excluded. In the audio environment, run `import-lessons --with-audio` to generate
+clips automatically after the catalog refresh.

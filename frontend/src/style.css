@@ -678,6 +678,18 @@ h2 {
   color: var(--accent);
 }
 .lesson-share-button:hover { background: var(--surface-soft); }
+.lesson-audio { display: flex; flex-wrap: wrap; gap: 8px; }
+.lesson-audio:empty { display: none; }
+.lesson-audio button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--accent);
+}
+.lesson-audio button:hover { background: var(--surface-soft); }
+.lesson-audio p { flex-basis: 100%; margin: 0; }
 .lesson-share-copy { display: grid; gap: 8px; margin-top: 16px; }
 .lesson-share-copy textarea {
   width: 100%;

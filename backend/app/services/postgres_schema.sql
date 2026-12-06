@@ -95,3 +95,8 @@ ALTER TABLE lesson_sources
 CREATE INDEX IF NOT EXISTS lesson_sources_list_order
     ON lesson_sources (source, publication_at DESC NULLS LAST, external_id)
     WHERE list_payload IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS lesson_audio (
+    clip_key text PRIMARY KEY,
+    mp3 bytea NOT NULL
+);

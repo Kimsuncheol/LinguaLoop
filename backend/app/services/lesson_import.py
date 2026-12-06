@@ -135,8 +135,9 @@ def import_language(language):
 
 @click.command("import-lessons")
 @click.option("--language", "languages", type=click.Choice(["en", "ja", "zh"]), multiple=True)
+@click.option("--with-audio", is_flag=True, help="Generate pronunciation clips after importing.")
 @with_appcontext
-def import_lessons(languages):
+def import_lessons(languages, with_audio):
     if not current_app.config["DATABASE_URL"]:
         raise click.ClickException("DATABASE_URL is required.")
 
@@ -153,5 +154,11 @@ def import_lessons(languages):
             failures.append(language)
         else:
             click.echo(f"{language}: imported {count} lessons.")
+    if with_audio:
+        from .generate_lesson_audio import generate_lesson_audio
+
+        completed = tuple(course for course in (languages or ("en", "ja", "zh")) if course not in failures)
+        if completed:
+            click.get_current_context().invoke(generate_lesson_audio, language=completed)
     if failures:
         raise click.ClickException(f"Retry failed feeds: {', '.join(failures)}.")

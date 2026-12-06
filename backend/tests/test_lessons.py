@@ -495,3 +495,42 @@ def test_chinese_detail_preserves_source_url_alias(monkeypatch):
     sign_in(api)
     assert api.get("/api/lessons/zh/CHOSUN_ID").json == item
     assert connection.execute.call_args.args[1] == ("CHOSUN_ID",)
+
+
+@pytest.mark.parametrize(("language", "expression", "example"), [
+    ("en", "Good to see you.", "How have you been?"),
+    ("ja", "なるほど", "なるほど、そういうことか。"),
+    ("zh", "你好", "你最近好吗？"),
+])
+def test_audio_only_uses_source_language_text(monkeypatch, language, expression, example):
+    lookup = Mock(return_value=b"test mp3")
+    payload = {
+        "language": language, "expression": expression,
+        "meaning": "한국어 뜻", "translation": "한국어 번역", "reading": "한국어 발음",
+        "dialogue": f"A: {example}\nB: 한국어 번역",
+        "expressions": [{"examples": [
+            {"text": "한국어만", "meaning": "Skip"},
+            {"text": example, "meaning": "한국어 뜻", "reading": "한국어 발음"},
+        ]}],
+    }
+    monkeypatch.setattr(lesson_routes, "detail", Mock(return_value=payload))
+    monkeypatch.setattr(lesson_routes, "read_audio", lookup)
+    api = client()
+    path = f"/api/lessons/{language}/sample/audio"
+    assert api.get(f"{path}/expression").status_code == 401
+    lookup.assert_not_called()
+    sign_in(api)
+
+    for clip, text in [("expression", expression), ("example", example)]:
+        response = api.get(f"{path}/{clip}")
+        assert response.status_code == 200
+        assert response.mimetype == "audio/mpeg"
+        assert response.headers["Cache-Control"] == "no-store"
+        assert response.data == b"test mp3"
+        lookup.assert_called_with(language, text)
+
+    lookup.reset_mock()
+    payload["expression"] = f"{expression} (한국어)"
+    assert api.get(f"{path}/expression").status_code == 404
+    assert api.get(f"{path}/meaning").status_code == 400
+    lookup.assert_not_called()
