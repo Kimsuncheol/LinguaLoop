@@ -1,7 +1,7 @@
 import re
 import requests
 from flask import Blueprint, Response, jsonify, request, session
-from ..services.lesson_audio import audio_text, read_audio
+from ..services.lesson_audio import CLIP, audio_texts, example_content, read_audio
 from ..services.lesson_catalog import detail, list_page
 from ..services.lessons import LessonNotFound, LessonsUnavailable
 
@@ -41,7 +41,13 @@ def lesson_detail(language, article_id):
         return jsonify(error="invalid_language"), 400
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", article_id):
         return jsonify(error="invalid_lesson_id"), 400
-    return unavailable(lambda: detail(language, article_id))
+    def lesson_with_examples():
+        lesson = detail(language, article_id)
+        if lesson.get("dialogue") or lesson.get("expressions"):
+            return {**lesson, "exampleContent": example_content(lesson)}
+        return lesson
+
+    return unavailable(lesson_with_examples)
 
 
 @lessons.get("/lessons/<language>/<article_id>/audio/<clip>")
@@ -52,12 +58,12 @@ def lesson_audio(language, article_id, clip):
         return jsonify(error="invalid_language"), 400
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", article_id):
         return jsonify(error="invalid_lesson_id"), 400
-    if clip not in {"expression", "example"}:
+    if not CLIP.fullmatch(clip):
         return jsonify(error="invalid_audio_clip"), 400
 
     try:
-        text = audio_text(detail(language, article_id), clip)
-        audio = read_audio(language, text) if text else None
+        texts = audio_texts(detail(language, article_id), clip)
+        audio = read_audio(language, texts) if texts else None
     except LessonNotFound:
         return jsonify(error="lesson_not_found"), 404
     except LessonsUnavailable:

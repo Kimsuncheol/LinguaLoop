@@ -9,6 +9,11 @@ export interface Expression extends Example {
   explanation: string | null;
   examples: Example[];
 }
+export interface ExampleContent {
+  intro: string;
+  messages: { speaker: string; text: string; translation: string | null; reading?: string | null }[];
+  separateTranslation: string | null;
+}
 export interface Lesson {
   id: string;
   language: Language;
@@ -27,6 +32,7 @@ export interface Lesson {
   vocabulary: Expression[];
   notes: string[];
   partial: boolean;
+  exampleContent?: ExampleContent;
 }
 export interface LessonPage {
   items: Lesson[];

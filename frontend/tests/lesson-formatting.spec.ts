@@ -39,7 +39,7 @@ async function fixture(
     }),
   );
   await page.goto("/");
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await page.getByRole("button", { name: ({ en: "English", ja: "Japanese", zh: "Chinese" } as const)[lesson.language as Lesson["language"]], exact: true }).click();
   await page.locator(".lesson-card").first().click();
   await expect(page.locator(".reader-content")).toBeVisible();
 }
@@ -218,3 +218,41 @@ test("dialogue without A/B labels remains available as original text", async ({
   );
   await expect(page.locator(".bubble_chat_wrapper")).toHaveCount(0);
 });
+
+for (const [language, expression, text] of [
+  ["en", "Nice to see you", "Hello there."],
+  ["ja", "なるほど", "なるほど、そうですか。"],
+  ["zh", "你好", "你最近好吗？"],
+] as const) {
+  test(`${language} expression, speaker icon and bubble select the intended audio clips`, async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    const playback: string[] = [];
+    await page.exposeFunction("recordAudio", (url: string) => playback.push(new URL(url).pathname));
+    await page.addInitScript(() => {
+      Object.defineProperty(HTMLMediaElement.prototype, "play", {
+        value(this: HTMLMediaElement) {
+          return (window as unknown as { recordAudio: (url: string) => Promise<void> }).recordAudio(this.src);
+        },
+      });
+    });
+    await fixture(page, undefined, undefined, {
+      language,
+      expression,
+      exampleContent: {
+        intro: "",
+        messages: [{ speaker: language === "ja" ? "" : "A", text, translation: "한국어 뜻" }],
+        separateTranslation: null,
+      },
+    });
+    await page.getByRole("heading", { level: 1 }).getByRole("button", { name: expression }).click();
+    await page.getByRole("tab", { name: language === "ja" ? "Examples" : "Dialogue" }).click();
+    await page.getByRole("button", { name: "Listen to all examples" }).click();
+    const bubble = page.locator(".playable-bubble");
+    await expect(bubble).toContainText(text);
+    await expect(bubble).toContainText("한국어 뜻");
+    await bubble.press("Enter");
+    expect(playback).toEqual(["expression", "example", "turn-0"].map(clip =>
+      `/api/lessons/${language}/formatted/audio/${clip}`
+    ));
+  });
+}

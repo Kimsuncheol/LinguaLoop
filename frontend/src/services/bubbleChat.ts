@@ -1,13 +1,14 @@
 import { t } from "./appLanguage";
 import type { ComponentOptions } from "vue";
-import type { dialogueMessages } from "./lessonText";
-type Messages = ReturnType<typeof dialogueMessages>["messages"];
+import type { ExampleContent } from "./lessons";
+type Messages = ExampleContent["messages"];
 
 /** Isolated Vue 3 compat island: the main app continues using standard Vue 3. */
 export async function mountBubbleChat(
   host: HTMLElement,
   messages: Messages,
   language: string,
+  play: (index: number) => void,
 ) {
   const [compat, { default: plugin }] = await Promise.all([
     import("@vue/compat/dist/vue.runtime.esm-bundler.js"),
@@ -38,7 +39,7 @@ export async function mountBubbleChat(
     methods: { openChat() {}, sendMessage() {}, scrollDownChat() {} },
   };
   const app = compat.createApp(readonlyChat, {
-    messages,
+    messages: messages.map(message => ({ ...message, isMine: message.speaker === "B" })),
     textField: "text",
     senderNameField: "speaker",
     position: "left",
@@ -50,7 +51,7 @@ export async function mountBubbleChat(
     throw new Error("Chat renderer unavailable");
   }
   list.setAttribute("role", "list");
-  list?.setAttribute("aria-label", t("Dialogue between characters A and B"));
+  list.setAttribute("aria-label", t(messages.some(message => message.speaker) ? "Dialogue between characters A and B" : "Examples"));
   for (const [i, row] of Array.from(list?.children || []).entries()) {
     const message = messages[i];
     if (!message) continue;
@@ -62,6 +63,20 @@ export async function mountBubbleChat(
     if (badge && bubble) {
       badge.classList.add("character-badge");
       row.insertBefore(badge, bubble);
+      if (!message.speaker) badge.remove();
+    }
+    if (bubble instanceof HTMLElement && message.text.trim()) {
+      bubble.classList.add("playable-bubble");
+      bubble.tabIndex = 0;
+      bubble.setAttribute("role", "button");
+      bubble.setAttribute("aria-description", t("Listen to this example"));
+      bubble.addEventListener("click", () => play(i));
+      bubble.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          play(i);
+        }
+      });
     }
     const vendorText = row.querySelector(".msg");
     if (vendorText) {
@@ -73,6 +88,12 @@ export async function mountBubbleChat(
       original.lang = language;
       original.textContent = message.text;
       text.append(original);
+      if (message.reading) {
+        const reading = document.createElement("p");
+        reading.className = "bubble-reading reading";
+        reading.textContent = message.reading;
+        text.append(reading);
+      }
       if (message.translation) {
         const meaning = document.createElement("p");
         meaning.className = "bubble-translation";

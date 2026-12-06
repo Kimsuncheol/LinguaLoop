@@ -678,18 +678,14 @@ h2 {
   color: var(--accent);
 }
 .lesson-share-button:hover { background: var(--surface-soft); }
-.lesson-audio { display: flex; flex-wrap: wrap; gap: 8px; }
-.lesson-audio:empty { display: none; }
-.lesson-audio button {
-  min-height: 44px;
-  padding: 6px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--accent);
-}
-.lesson-audio button:hover { background: var(--surface-soft); }
-.lesson-audio p { flex-basis: 100%; margin: 0; }
+.expression-play { background: transparent; border: 0; padding: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
+.expression-play:hover, .expression-play[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .2em; }
+.example-section-header { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.example-section-header .lesson-share-button { margin-top: 0; flex: 0 0 44px; cursor: pointer; }
+.playable-bubble { cursor: pointer; }
+.playable-bubble:hover { outline: 1px solid var(--accent); }
+.playable-bubble:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.bubble-reading { margin: 8px 0 0; }
 .lesson-share-copy { display: grid; gap: 8px; margin-top: 16px; }
 .lesson-share-copy textarea {
   width: 100%;

@@ -32,8 +32,8 @@ apply()
 
 // Source text belongs to the course; pass only interface messages to this catalog.
 const korean: Record<string, string> = {
-  'Listen to expression': '표현 듣기', 'Listen to example': '예문 듣기',
-  'Stop expression audio': '표현 재생 정지', 'Stop example audio': '예문 재생 정지',
+  'Listen to all examples': '예문 전체 듣기', 'Listen to this example': '이 예문 듣기',
+  'Stop example audio': '예문 재생 정지',
   'Loading lesson audio…': '학습 음성 불러오는 중…', 'Lesson audio is unavailable right now.': '지금은 학습 음성을 재생할 수 없습니다.',
   'Date unavailable': '날짜 정보 없음', 'App language': '앱 언어', 'System': '시스템', 'English': '영어', 'Korean': '한국어',
   'Japanese': '일본어', 'Chinese': '중국어', 'Light': '라이트', 'Dark': '다크',

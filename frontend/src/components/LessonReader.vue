@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t } from "../services/appLanguage";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import LessonAudio from "./LessonAudio.vue";
+import { useLessonAudio } from "../services/lessonAudio";
 import LessonMeaning from "./LessonMeaning.vue";
 import LessonDialogue from "./LessonDialogue.vue";
 import { vocabularyItems } from "../services/vocabulary";
@@ -9,6 +9,23 @@ import { lessonShareText } from "../services/lessonShare";
 import { shareOrCopy } from "../services/share";
 import type { Lesson } from "../services/lessons";
 const props = defineProps<{ lesson: Lesson }>();
+const { active, requested, loading, failed, play } = useLessonAudio(() => props.lesson);
+const audioStatus = computed(() => loading.value ? "Loading lesson audio…" : failed.value ? "Lesson audio is unavailable right now." : "");
+const exampleAudioRequested = computed(() => requested.value === "example" || requested.value?.startsWith("turn-"));
+const japaneseExamples = computed(() => ({
+  intro: "",
+  separateTranslation: null,
+  messages: props.lesson.expressions.flatMap(expression => expression.examples.map(example => ({
+    speaker: "",
+    text: example.text,
+    reading: example.reading,
+    translation: example.meaning,
+  }))),
+}));
+const hasExamples = computed(() => Boolean(props.lesson.exampleContent
+  ? props.lesson.exampleContent.intro || props.lesson.exampleContent.messages.length
+  : props.lesson.dialogue || japaneseExamples.value.messages.length));
+
 const sharedText = ref("");
 const shareStatus = ref("");
 const shareField = ref<HTMLTextAreaElement | null>(null);
@@ -114,7 +131,10 @@ function navigate(event: KeyboardEvent) {
   <article class="reader-content" :aria-label="t('Lesson detail')">
     <div class="lesson-title-row">
       <h1 tabindex="-1" :lang="lesson.language">
-        {{ lesson.expression || lesson.title || t("Lesson text unavailable") }}
+        <button v-if="lesson.expression" class="expression-play" type="button" @click="play('expression')" :aria-pressed="active === 'expression'">
+          {{ lesson.expression }}
+        </button>
+        <template v-else>{{ lesson.title || t("Lesson text unavailable") }}</template>
       </h1>
       <button
         class="lesson-share-button"
@@ -130,7 +150,9 @@ function navigate(event: KeyboardEvent) {
     </div>
     <p v-if="lesson.reading" class="reading" :lang="lesson.language">{{ lesson.reading }}</p>
     <p v-if="lesson.meaning" class="meaning" lang="ko">{{ lesson.meaning }}</p>
-    <LessonAudio :key="`${lesson.language}:${lesson.id}`" :lesson="lesson" />
+    <p v-if="audioStatus && !exampleAudioRequested" class="muted" role="status">
+      {{ t(audioStatus) }}
+    </p>
     <p v-if="shareStatus" class="muted" role="status">{{ shareStatus }}</p>
     <label v-if="sharedText" class="lesson-share-copy">
       {{ t("Copy this lesson text") }}
@@ -174,14 +196,34 @@ function navigate(event: KeyboardEvent) {
       :aria-labelledby="mobile ? undefined : `tab-${section}`"
       :tabindex="mobile ? -1 : 0"
     >
-      <h2 v-if="mobile" class="lesson-section-heading">{{ t(section) }}</h2>
+      <div v-if="section === 'Examples' || section === 'Dialogue'" class="example-section-header">
+        <h2 class="lesson-section-heading">{{ t(section) }}</h2>
+        <button
+          v-if="hasExamples"
+          class="lesson-share-button"
+          type="button"
+          :aria-label="t(active === 'example' ? 'Stop example audio' : 'Listen to all examples')"
+          :title="t(active === 'example' ? 'Stop example audio' : 'Listen to all examples')"
+          @click="play('example')"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4z" />
+            <path v-if="active === 'example'" d="M16 9v6m4-6v6" />
+            <path v-else d="M15 9a4 4 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12" />
+          </svg>
+        </button>
+      </div>
+      <h2 v-else-if="mobile" class="lesson-section-heading">{{ t(section) }}</h2>
+      <p v-if="(section === 'Examples' || section === 'Dialogue') && audioStatus && exampleAudioRequested" class="muted" role="status">
+        {{ t(audioStatus) }}
+      </p>
       <template v-if="lesson.language === 'ja' && section === 'Expressions'">
         <section
           v-for="(expression, i) in lesson.expressions"
           :key="i"
           class="expression-block"
         >
-          <h2 lang="ja">{{ expression.text }}</h2>
+          <h2 lang="ja"><button class="expression-play" type="button" :aria-pressed="active === `expression-${i}`" @click="play(`expression-${i}`)">{{ expression.text }}</button></h2>
           <p v-if="expression.reading" class="reading" lang="ja">
             {{ expression.reading }}
           </p>
@@ -193,27 +235,6 @@ function navigate(event: KeyboardEvent) {
           />
         </section>
         <p v-if="!lesson.expressions.length">{{ t("Expressions are unavailable for this lesson.") }}</p>
-      </template>
-      <template v-else-if="section === 'Examples'">
-        <section
-          v-for="(expression, i) in lesson.expressions"
-          :key="i"
-          class="expression-block"
-        >
-          <h2 lang="ja">{{ expression.text }}</h2>
-          <div
-            v-for="(example, j) in expression.examples"
-            :key="j"
-            class="example-block"
-          >
-            <p class="lesson-copy" lang="ja">{{ example.text }}</p>
-            <p v-if="example.reading" class="reading" lang="ja">
-              {{ example.reading }}
-            </p>
-            <p v-if="example.meaning" lang="ko">{{ example.meaning }}</p>
-          </div>
-          <p v-if="!expression.examples.length" class="muted">{{ t("No examples supplied for this expression.") }}</p>
-        </section>
       </template>
       <template v-else-if="section === 'Vocabulary'">
         <ul
@@ -273,10 +294,12 @@ function navigate(event: KeyboardEvent) {
         <p v-else>{{ t("This section is unavailable. Compare the original lesson below.") }}</p>
       </template>
       <LessonDialogue
-        v-else-if="section === 'Dialogue'"
+        v-else-if="section === 'Dialogue' || section === 'Examples'"
         :dialogue="lesson.dialogue"
         :translation="lesson.translation"
         :language="lesson.language"
+        :examples="lesson.exampleContent ?? (lesson.language === 'ja' ? japaneseExamples : undefined)"
+        @play="index => play(`turn-${index}`)"
       />
     </section>
     <div class="source-links">

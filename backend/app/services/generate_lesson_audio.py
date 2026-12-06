@@ -6,7 +6,7 @@ from sys import byteorder
 import click
 from flask.cli import with_appcontext
 
-from .lesson_audio import audio_key, audio_text
+from .lesson_audio import audio_key, generation_texts
 from .postgres import connect
 
 VOICES = {
@@ -31,9 +31,7 @@ def synthesize(pipeline, voice, text):
         if byteorder != "little":
             pcm.byteswap()
         chunks.append(encoder.encode(pcm.tobytes()))
-    if not chunks:
-        raise ValueError("The model returned no audio.")
-    return b"".join(chunks) + encoder.flush()
+    return b"".join(chunks) + encoder.flush() if chunks else None
 
 
 @click.command("generate-lesson-audio")
@@ -69,31 +67,34 @@ def generate_lesson_audio(language, limit):
                 connection.commit()
                 if not rows:
                     break
-                for cursor_date, cursor_id, lesson in rows:
-                    for clip in ("expression", "example"):
-                        if limit is not None and written >= limit:
-                            break
-                        text = audio_text(lesson, clip)
-                        if text is None:
-                            continue
-                        key = audio_key(course, text)
-                        exists = connection.execute(
-                            "SELECT 1 FROM lesson_audio WHERE clip_key = %s", (key,),
-                        ).fetchone()
-                        connection.commit()
-                        if exists:
-                            continue
-                        if pipeline is None:
-                            pipeline = KPipeline(
-                                lang_code=model_language, repo_id="hexgrad/Kokoro-82M", device="cpu",
-                            )
-                        audio = synthesize(pipeline, voice, text)
-                        inserted = connection.execute(
-                            "INSERT INTO lesson_audio VALUES (%s, %s) ON CONFLICT DO NOTHING",
-                            (key, audio),
-                        ).rowcount
-                        connection.commit()
-                        written += inserted
+                cursor_date, cursor_id, _ = rows[-1]
+                candidates = {
+                    audio_key(course, text): text
+                    for _, _, lesson in rows for text in generation_texts(lesson)
+                }
+                if not candidates:
+                    continue
+                existing = connection.execute(
+                    "SELECT clip_key FROM lesson_audio WHERE clip_key = ANY(%s)",
+                    (list(candidates),),
+                ).fetchall()
+                connection.commit()
+                for (key,) in existing:
+                    candidates.pop(key)
+                for key, text in candidates.items():
                     if limit is not None and written >= limit:
                         break
+                    if pipeline is None:
+                        pipeline = KPipeline(
+                            lang_code=model_language, repo_id="hexgrad/Kokoro-82M", device="cpu",
+                        )
+                    audio = synthesize(pipeline, voice, text)
+                    if not audio:
+                        continue
+                    inserted = connection.execute(
+                        "INSERT INTO lesson_audio VALUES (%s, %s) ON CONFLICT DO NOTHING",
+                        (key, audio),
+                    ).rowcount
+                    connection.commit()
+                    written += inserted
         click.echo(f"{course}: generated {written} clips.")

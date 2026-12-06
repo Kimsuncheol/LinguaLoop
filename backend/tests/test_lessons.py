@@ -372,7 +372,7 @@ def test_chinese_archive_across_many_pages(monkeypatch):
             assert item["partial"] == (article["expression"] is None)
             detail = api.get(f"/api/lessons/zh/{item['id']}")
             assert detail.status_code == 200
-            assert detail.json == item
+            assert {key: detail.json[key] for key in item} == item
 
     assert api.get("/api/lessons?language=zh&offset=257").json == {"items": [], "nextOffset": None}
 
@@ -474,7 +474,7 @@ def test_detail_returns_stored_reader_content(monkeypatch, language, article_id)
     api = create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE_URL": "postgresql://test"}).test_client()
     sign_in(api)
     response = api.get(f"/api/lessons/{language}/{article_id}")
-    assert response.json == item
+    assert {key: response.json[key] for key in item} == item
     assert response.headers["Cache-Control"] == "no-store"
     assert connection.execute.call_args.args[1] == (language, article_id)
     assert api.get(f"/api/lessons/{language}/0").status_code == 404
@@ -507,10 +507,11 @@ def test_audio_only_uses_source_language_text(monkeypatch, language, expression,
     payload = {
         "language": language, "expression": expression,
         "meaning": "한국어 뜻", "translation": "한국어 번역", "reading": "한국어 발음",
-        "dialogue": f"A: {example}\nB: 한국어 번역",
+        "dialogue": f"A: {example}\nB: Second turn.\nA: 한국어 번역",
         "expressions": [{"examples": [
             {"text": "한국어만", "meaning": "Skip"},
             {"text": example, "meaning": "한국어 뜻", "reading": "한국어 발음"},
+            {"text": "Second turn.", "meaning": "한국어 뜻"},
         ]}],
     }
     monkeypatch.setattr(lesson_routes, "detail", Mock(return_value=payload))
@@ -520,14 +521,20 @@ def test_audio_only_uses_source_language_text(monkeypatch, language, expression,
     assert api.get(f"{path}/expression").status_code == 401
     lookup.assert_not_called()
     sign_in(api)
+    content = api.get(f"/api/lessons/{language}/sample").json["exampleContent"]
+    assert any(message["text"] == example for message in content["messages"])
 
-    for clip, text in [("expression", expression), ("example", example)]:
+    for clip, texts in [
+        ("expression", [expression]),
+        ("example", [example, "Second turn."]),
+        (f"turn-{0 if language == 'en' else 1}", [example]),
+    ]:
         response = api.get(f"{path}/{clip}")
         assert response.status_code == 200
         assert response.mimetype == "audio/mpeg"
         assert response.headers["Cache-Control"] == "no-store"
         assert response.data == b"test mp3"
-        lookup.assert_called_with(language, text)
+        lookup.assert_called_with(language, texts)
 
     lookup.reset_mock()
     payload["expression"] = f"{expression} (한국어)"

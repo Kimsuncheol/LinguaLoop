@@ -2,14 +2,17 @@
 import { t, locale } from "../services/appLanguage";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { dialogueMessages } from "../services/lessonText";
+import type { ExampleContent } from "../services/lessons";
 import { mountBubbleChat } from "../services/bubbleChat";
 const props = defineProps<{
   dialogue: string | null;
   translation: string | null;
   language: string;
+  examples?: ExampleContent;
 }>();
+const emit = defineEmits<{ play: [index: number] }>();
 const content = computed(() =>
-  dialogueMessages(props.dialogue, props.translation),
+  props.examples ?? dialogueMessages(props.dialogue, props.translation),
 );
 const host = ref<HTMLElement | null>(null),
   loading = ref(false),
@@ -37,6 +40,7 @@ async function render() {
       container,
       content.value.messages,
       props.language,
+      index => emit("play", index),
     );
     if (!active || current !== revision) {
       stop();
@@ -54,7 +58,7 @@ onMounted(() => {
   active = true;
   void render();
 });
-watch(() => [props.dialogue, props.translation, props.language, locale.value], render);
+watch(() => [props.dialogue, props.translation, props.language, props.examples, locale.value], render);
 onUnmounted(() => {
   active = false;
   revision++;
@@ -89,7 +93,7 @@ onUnmounted(() => {
       class="lesson-copy"
       :lang="language"
     >
-      {{ dialogue || t("Dialogue is unavailable for this lesson.") }}
+      {{ failed && content.messages.length ? content.messages.map(message => message.text).join("\n") : dialogue || t("Dialogue is unavailable for this lesson.") }}
     </p>
     <div
       v-if="translation && (content.separateTranslation || failed)"

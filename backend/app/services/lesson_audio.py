@@ -1,44 +1,141 @@
-"""Select original lesson text and look up its pregenerated audio."""
+"""Build the displayed example turns and select their original-language audio."""
 
 import hashlib
 import re
+import textwrap
 
 from .lesson_catalog import read_connection
 
-# Ignore OCR content that might accidentally mix a Korean guide into source text.
 HANGUL = re.compile(r"[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff\uffa0-\uffdc]")
-SPEAKER = re.compile(r"(?m)^\s*(?:\[[AB]\]|[AB]\s*[:：.)])\s*")
+SPEAKER = re.compile(
+    r"^\s*(?:\[([AB])\]\s*|([AB])(?:\s*[:：.)]\s*|[ \t]+-\s+|[ \t]+|(?=[가-힣ぁ-んァ-ヶ一-龯])|$))(.*)$"
+)
+CLIP = re.compile(r"(?:expression|example|(?:expression|turn)-[0-9]{1,4})")
 
 
-def speakable(text):
-    return (
-        isinstance(text, str) and 0 < len(text.strip()) <= 600
-        and not HANGUL.search(text) and any(char.isalpha() for char in text)
+def spoken_parts(text):
+    if not isinstance(text, str):
+        return []
+    # Keep usable original lines even if a separate OCR line contains a Korean guide.
+    original = " ".join(
+        line for line in text.splitlines()
+        if not HANGUL.search(line)
     )
+    if not any(char.isalpha() for char in original):
+        return []
+    return textwrap.wrap(" ".join(original.split()), width=240, break_on_hyphens=False)
 
 
-def audio_text(lesson, clip):
+def parse_dialogue(text):
+    intro, turns = [], []
+    for line in (text or "").splitlines():
+        marker = SPEAKER.match(line)
+        if marker:
+            turns.append({"speaker": marker[1] or marker[2], "text": marker[3].strip()})
+        elif re.match(r"^\s*(?:\[[C-Z]\]|[C-Z]\s*[:：.)])", line):
+            return text, []
+        elif turns:
+            turns[-1]["text"] += "\n" + line
+        else:
+            intro.append(line)
+    for turn in turns:
+        turn["text"] = turn["text"].strip()
+    return "\n".join(intro).strip(), turns
+
+
+def sentences(text):
+    return re.split(r"(?<=[.!?。！？])\s+|(?<=[.!?。！？])(?=[가-힣])", " ".join(text.split()))
+
+
+def example_content(lesson):
+    language = lesson["language"]
+    intro, turns = parse_dialogue(lesson.get("dialogue"))
+    translation = lesson.get("translation")
+    examples = [
+        example for expression in lesson.get("expressions", [])
+        for example in expression.get("examples", [])
+    ]
+    if language != "en" and examples:
+        messages = [
+            {
+                "speaker": turns[i]["speaker"] if language == "zh" and len(turns) == len(examples) else "",
+                "text": example["text"],
+                "translation": example.get("meaning"),
+                "reading": example.get("reading"),
+            }
+            for i, example in enumerate(examples)
+        ]
+        return {"intro": intro, "messages": messages, "separateTranslation": None}
+
+    translated_intro, translated = parse_dialogue(translation)
+    # Recover a missing OCR speaker marker only when every surviving marker and
+    # each translated sentence boundary agree.
+    if language == "en" and 0 < len(turns) < len(translated) and not translated_intro:
+        lines = [(sentence, turn["speaker"] if i == 0 else None)
+                 for turn in turns for i, sentence in enumerate(sentences(turn["text"]))]
+        boundaries = [(j, turn["speaker"] if i == 0 else None)
+                      for j, turn in enumerate(translated)
+                      for i, _ in enumerate(sentences(turn["text"]))]
+        if len(lines) == len(boundaries) and all(
+            speaker is None or speaker == boundary for (_, speaker), (_, boundary) in zip(lines, boundaries)
+        ):
+            groups = [[] for _ in translated]
+            for (text, _), (group, _) in zip(lines, boundaries):
+                groups[group].append(text)
+            turns = [{"speaker": turn["speaker"], "text": " ".join(group)}
+                     for turn, group in zip(translated, groups)]
+    aligned = not translated_intro and bool(turns) and (
+        [turn["speaker"] for turn in turns] == [turn["speaker"] for turn in translated]
+    )
+    for i, turn in enumerate(turns):
+        turn["translation"] = translated[i]["text"] if aligned else None
+        if language == "zh":
+            lines = turn["text"].splitlines()
+            turn["text"] = lines[0] if lines else ""
+            turn["reading"] = "\n".join(lines[1:])
+    return {"intro": intro, "messages": turns, "separateTranslation": None if aligned else translation}
+
+
+def example_texts(content):
+    # Preserve an intro without reading speaker labels or Korean guide lines.
+    return [*spoken_parts(content["intro"]),
+            *(text for message in content["messages"] for text in spoken_parts(message["text"]))]
+
+
+def audio_texts(lesson, clip):
     if clip == "expression":
-        value = lesson.get("expression")
-    elif lesson["language"] == "en":
-        turns = SPEAKER.split(lesson.get("dialogue") or "")
-        value = next((line for turn in turns for line in turn.splitlines() if speakable(line)), None)
-    else:
-        value = next(
-            (example["text"] for expression in lesson.get("expressions", [])
-             for example in expression.get("examples", []) if speakable(example.get("text"))),
-            None,
-        )
-    return " ".join(value.split()) if speakable(value) else None
+        return spoken_parts(lesson.get("expression"))
+    if clip.startswith("expression-"):
+        expressions = lesson.get("expressions", [])
+        index = int(clip.removeprefix("expression-"))
+        return spoken_parts(expressions[index].get("text")) if index < len(expressions) else []
+    content = example_content(lesson)
+    if clip == "example":
+        return example_texts(content)
+    index = int(clip.removeprefix("turn-"))
+    messages = content["messages"]
+    return spoken_parts(messages[index]["text"]) if index < len(messages) else []
+
+
+def generation_texts(lesson):
+    return dict.fromkeys([
+        *audio_texts(lesson, "expression"),
+        *example_texts(example_content(lesson)),
+        *(text for item in lesson.get("expressions", []) for text in spoken_parts(item.get("text"))),
+    ])
 
 
 def audio_key(language, text):
     return hashlib.sha256(f"kokoro-v1-1:{language}:{text}".encode()).hexdigest()
 
 
-def read_audio(language, text):
+def read_audio(language, texts):
+    keys = [audio_key(language, text) for text in texts]
     with read_connection() as connection:
-        row = connection.execute(
-            "SELECT mp3 FROM lesson_audio WHERE clip_key = %s", (audio_key(language, text),),
-        ).fetchone()
-    return row[0] if row else None
+        rows = connection.execute(
+            "SELECT clip_key, mp3 FROM lesson_audio WHERE clip_key = ANY(%s)", (keys,),
+        ).fetchall()
+    clips = dict(rows)
+    if all(key in clips for key in keys):
+        # LAME emits consecutive MPEG audio frames with identical encoding settings.
+        return b"".join(clips[key] for key in keys)

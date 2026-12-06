@@ -162,7 +162,7 @@ regular API image on `requirements.txt`.
 The worker accepts repeated `--language` flags and an optional `--limit` on
 new clips per language. Reruns skip audio for identical text and generate new
 clips when the source text changes. The API serves the current expression and
-the first usable example or English dialogue line as authenticated MP3
-responses. Korean translation, meaning, and pronunciation-guide fields are
+all original-language examples or dialogue turns as authenticated MP3
+responses. Clips are reused for individual turns and full example playback. Korean translation, meaning, and pronunciation-guide fields are
 excluded. In the audio environment, run `import-lessons --with-audio` to generate
 clips automatically after the catalog refresh.
