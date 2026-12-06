@@ -200,6 +200,9 @@ for (const signedIn of [false, true]) {
     const tab = (name: string) => nav.getByRole('button', { name });
     await expect(tab('Library')).toHaveAttribute('aria-current', 'page');
     await tab('Settings').click();
+    await expect(page.getByRole('banner')).toHaveCount(0);
+    const heading = page.getByRole('heading', { name: 'Settings', exact: true });
+    expect((await heading.boundingBox())!.y).toBeLessThan(60);
     const preferences = page.locator('.settings-list');
     await expect(tab('Settings')).toHaveAttribute('aria-current', 'page');
     await preferences.getByRole('button', { name: 'Appearance System' }).click();
@@ -219,5 +222,6 @@ for (const signedIn of [false, true]) {
     await page.getByRole('button', { name: 'Browse library' }).click();
     await expect(tab('Library')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator(signedIn ? '.language-grid' : '.welcome')).toBeVisible();
+    await expect(page.getByRole('banner')).toBeVisible();
   });
 }

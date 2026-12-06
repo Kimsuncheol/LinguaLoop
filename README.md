@@ -112,7 +112,7 @@ catalog, including meanings, dialogue, and vocabulary.
 ## English, Japanese, and Chinese library
 
 The signed-in dashboard links to English, Japanese, and Chinese expression lists through
-a two-column grid of bordered language cards. Each list has lesson cards and a back-to-top button. The library also has a desktop
+a start-aligned row of bordered language cards that wraps on narrow screens. Each list has lesson cards and a back-to-top button. The library also has a desktop
 reader with a lesson sidebar. Japanese
 lessons preserve supplied readings, Korean meanings, examples, glossary and
 notes; Chinese lessons preserve simplified/traditional expressions, pinyin and

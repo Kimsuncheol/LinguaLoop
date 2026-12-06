@@ -617,13 +617,15 @@ h2 {
   --dialogue-b-text: var(--text);
 }
 .language-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
   gap: 12px;
-  max-width: 480px;
   margin: 24px 0;
 }
 .language-card {
+  flex: 0 0 min(234px, calc((100% - 12px) / 2));
+  min-width: 0;
   aspect-ratio: 1;
   padding: 10px 12px;
   border: 1px solid var(--border);
@@ -868,6 +870,7 @@ h2 {
 .bottom-nav circle { fill: var(--surface); }
 .bottom-nav button[aria-current] circle { fill: var(--feature-bg); }
 .settings-view { max-width: 680px; }
+.settings-home { padding-top: calc(24px + env(safe-area-inset-top, 0px)); }
 .settings-list {
   list-style: none;
   padding: 0;

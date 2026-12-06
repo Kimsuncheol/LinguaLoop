@@ -303,10 +303,11 @@ test("language cards open separate lists and Home returns to the guarded dashboa
   const cards = page.locator(".language-card");
   await expect(cards).toHaveCount(3);
   await expect(page.locator(".language-switch, .lesson-card")).toHaveCount(0);
-  const boxes = await cards.evaluateAll(nodes => nodes.map(node => {
+  const cardBoxes = () => cards.evaluateAll(nodes => nodes.map(node => {
     const { x, y, width, height } = node.getBoundingClientRect();
     return { x, y, width, height };
   }));
+  const boxes = await cardBoxes();
   expect(boxes[0]!.x).toBe(boxes[2]!.x);
   expect(boxes[1]!.y).toBe(boxes[0]!.y);
   expect(boxes[1]!.x).toBeGreaterThan(boxes[0]!.x);
@@ -315,6 +316,11 @@ test("language cards open separate lists and Home returns to the guarded dashboa
     expect(Math.abs(box.width - box.height)).toBeLessThan(1);
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
+  await page.setViewportSize({ width: 1180, height: 844 });
+  const wide = await cardBoxes();
+  expect(wide[0]!.x).toBe((await page.locator(".language-grid").boundingBox())!.x);
+  expect(wide[2]!.y).toBe(wide[0]!.y);
+  expect(wide[2]!.x).toBeGreaterThan(wide[1]!.x);
   for (const name of ["Japanese", "Chinese", "English"]) {
     await page.getByRole("button", { name, exact: true }).click();
     await dashboard(page);

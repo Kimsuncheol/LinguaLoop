@@ -73,8 +73,9 @@ function openPanel(panel: PanelView) {
     syncGuestPanel();
   }
 }
+const currentView = computed(() => guestPanel.value ?? library.value?.view.kind);
 const activeTab = computed(() => {
-  const current = guestPanel.value ?? library.value?.view.kind;
+  const current = currentView.value;
   if (current === 'review') return 'Review';
   if (current === 'settings' || current === 'appearance' || current === 'app-language') return 'Settings';
   return 'Library';
@@ -131,7 +132,7 @@ async function signOut() {
 </script>
 <template>
   <div class="app-shell">
-    <header class="app-header">
+    <header v-if="currentView !== 'settings'" class="app-header">
       <div class="app-container app-header-content">
         <a class="brand" href="/" :aria-label="t('LinguaLoop home')" @click.exact.prevent="goHome">
           <img class="brand-icon" src="/lingualoop-logo.png" alt="" width="32" height="32" />

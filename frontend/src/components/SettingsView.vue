@@ -9,7 +9,7 @@ const languageLabels = { system: 'System', en: 'English', ko: 'Korean' };
 </script>
 
 <template>
-  <section class="view settings-view">
+  <section class="view settings-view settings-home">
     <h1 tabindex="-1">{{ t('Settings') }}</h1>
     <ul class="settings-list">
       <li>
