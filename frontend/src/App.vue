@@ -132,7 +132,7 @@ async function signOut() {
 </script>
 <template>
   <div class="app-shell">
-    <header v-if="currentView !== 'settings'" class="app-header">
+    <header v-if="activeTab !== 'Settings'" class="app-header">
       <div class="app-container app-header-content">
         <a class="brand" href="/" :aria-label="t('LinguaLoop home')" @click.exact.prevent="goHome">
           <img class="brand-icon" src="/lingualoop-logo.png" alt="" width="32" height="32" />
@@ -213,7 +213,7 @@ async function signOut() {
         </details>
       </div>
     </header>
-    <main class="app-container app-content">
+    <main class="app-container app-content" :class="{ 'settings-content': activeTab === 'Settings' }">
       <ReleaseSnackbar />
       <AppLanguage v-if="guestPanel === 'app-language'" @back="closeGuestPanel" />
       <AppearanceView v-else-if="guestPanel === 'appearance'" @back="closeGuestPanel" />

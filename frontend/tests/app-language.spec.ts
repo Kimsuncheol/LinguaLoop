@@ -206,6 +206,8 @@ for (const signedIn of [false, true]) {
     const preferences = page.locator('.settings-list');
     await expect(tab('Settings')).toHaveAttribute('aria-current', 'page');
     await preferences.getByRole('button', { name: 'Appearance System' }).click();
+    await expect(page.getByRole('banner')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '← Back', exact: true })).toBeVisible();
     await page.getByRole('radio', { name: /Dark/ }).check();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.reload();
@@ -213,6 +215,7 @@ for (const signedIn of [false, true]) {
     await page.goBack();
     await expect(preferences.getByRole('button', { name: 'Appearance Dark' })).toBeVisible();
     await preferences.getByRole('button', { name: 'App language System' }).click();
+    await expect(page.getByRole('banner')).toHaveCount(0);
     await page.getByRole('radio', { name: /English/ }).check();
     await page.getByRole('button', { name: '← Back', exact: true }).click();
     await expect(preferences.getByRole('button', { name: 'App language English' })).toBeVisible();

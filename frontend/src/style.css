@@ -870,7 +870,7 @@ h2 {
 .bottom-nav circle { fill: var(--surface); }
 .bottom-nav button[aria-current] circle { fill: var(--feature-bg); }
 .settings-view { max-width: 680px; }
-.settings-home { padding-top: calc(24px + env(safe-area-inset-top, 0px)); }
+.settings-content > .view { padding-top: calc(24px + env(safe-area-inset-top, 0px)); }
 .settings-list {
   list-style: none;
   padding: 0;
