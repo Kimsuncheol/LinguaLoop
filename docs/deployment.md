@@ -155,9 +155,9 @@ Run `init-postgres` before the first audio release. After importing or editing
 lessons, run `flask --app app:create_app generate-lesson-audio` from the
 backend directory in a Python 3.12 environment with both `requirements.txt`
 and `requirements-audio.txt` installed. This CPU batch worker downloads Kokoro's
-Apache-2.0 model and voices from Hugging Face. Its first run also needs access
-to the language packages' model downloads. Keep the regular API image on
-`requirements.txt`.
+Apache-2.0 model and voices from Hugging Face. Run `python -m unidic download`
+once in the audio environment before generating Japanese clips. Keep the
+regular API image on `requirements.txt`.
 
 The worker accepts repeated `--language` flags and an optional `--limit` on
 new clips per language. Reruns skip audio for identical text and generate new
