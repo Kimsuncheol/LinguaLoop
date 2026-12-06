@@ -290,6 +290,7 @@ for (const width of [390, 1200]) {
 
     for (const [control, event] of [[expression, "playing"], [speaker, "playing"], [bubble, "error"]] as const) {
       await control.scrollIntoViewIfNeeded();
+      await expect(control).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");
       const before = await snapshot();
       await control.click();
       await expect(page.locator(".lesson-audio-status")).toBeEmpty();

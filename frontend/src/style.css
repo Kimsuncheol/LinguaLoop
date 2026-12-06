@@ -701,7 +701,8 @@ h2 {
 .example-section-header { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .example-section-header .lesson-share-button { margin-top: 0; flex: 0 0 44px; cursor: pointer; }
 .playable-bubble { cursor: pointer; }
-.playable-bubble:hover { outline: 1px solid var(--accent); }
+.expression-play, .example-section-header .lesson-share-button, .playable-bubble { -webkit-tap-highlight-color: transparent; }
+.example-section-header .lesson-share-button:hover { background: transparent; }
 .playable-bubble:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .bubble-reading { margin: 8px 0 0; }
 .lesson-share-copy { display: grid; gap: 8px; margin-top: 16px; }
