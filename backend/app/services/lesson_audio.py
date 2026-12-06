@@ -10,7 +10,7 @@ HANGUL = re.compile(r"[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff\uffa
 SPEAKER = re.compile(
     r"^\s*(?:\[([AB])\]\s*|([AB])(?:\s*[:：.)]\s*|[ \t]+-\s+|[ \t]+|(?=[가-힣ぁ-んァ-ヶ一-龯])|$))(.*)$"
 )
-CLIP = re.compile(r"(?:expression|example|(?:expression|turn)-[0-9]{1,4})")
+CLIP = re.compile(r"(?:expression|example|(?:expression|turn|vocabulary|glossary)-[0-9]{1,4})")
 
 
 def spoken_parts(text):
@@ -56,15 +56,22 @@ def example_content(lesson):
         for example in expression.get("examples", [])
     ]
     if language != "en" and examples:
-        messages = [
-            {
-                "speaker": turns[i]["speaker"] if language == "zh" and len(turns) == len(examples) else "",
-                "text": example["text"],
+        messages = []
+        for i, example in enumerate(examples):
+            text = example["text"]
+            marker = re.match(r"^\s*(?:\[([AB])\]|([AB])\s*[:：])\s*", text)
+            speaker = ("A", "B")[i % 2]
+            if marker:
+                speaker = marker[1] or marker[2]
+                text = text[marker.end():]
+            elif len(turns) == len(examples):
+                speaker = turns[i]["speaker"]
+            messages.append({
+                "speaker": speaker,
+                "text": text,
                 "translation": example.get("meaning"),
                 "reading": example.get("reading"),
-            }
-            for i, example in enumerate(examples)
-        ]
+            })
         return {"intro": intro, "messages": messages, "separateTranslation": None}
 
     translated_intro, translated = parse_dialogue(translation)
@@ -102,6 +109,23 @@ def example_texts(content):
             *(text for message in content["messages"] for text in spoken_parts(message["text"]))]
 
 
+def glossary_entries(words):
+    text = re.sub(r"""([가-힣][.!?…)\]”’"']*)\s*/\s*(?=[A-Za-z])""", r"\1\n", words or "")
+    text = re.sub(r"\s+/\s+|[•●▪]|\s+·\s+", "\n", text)
+    entries = []
+    for line in text.splitlines():
+        line = re.sub(r"^(?:[-*]\s+|\d+[.)]\s+)", "", line.strip())
+        if not line:
+            continue
+        korean = HANGUL.search(line)
+        prefix = line[:korean.start()] if korean else line
+        head = prefix.rstrip(" \t:：–—-([{")
+        if not re.match(r"[A-Za-z]", head):
+            head = ""
+        entries.append({"text": head, "suffix": line[len(head):]})
+    return entries
+
+
 def audio_texts(lesson, clip):
     if clip == "expression":
         return spoken_parts(lesson.get("expression"))
@@ -109,6 +133,11 @@ def audio_texts(lesson, clip):
         expressions = lesson.get("expressions", [])
         index = int(clip.removeprefix("expression-"))
         return spoken_parts(expressions[index].get("text")) if index < len(expressions) else []
+    if clip.startswith(("vocabulary-", "glossary-")):
+        kind, index = clip.split("-")
+        entries = lesson.get("vocabulary", []) if kind == "vocabulary" else glossary_entries(lesson.get("words"))
+        index = int(index)
+        return spoken_parts(entries[index]["text"]) if index < len(entries) else []
     content = example_content(lesson)
     if clip == "example":
         return example_texts(content)
@@ -122,6 +151,8 @@ def generation_texts(lesson):
         *audio_texts(lesson, "expression"),
         *example_texts(example_content(lesson)),
         *(text for item in lesson.get("expressions", []) for text in spoken_parts(item.get("text"))),
+        *(text for item in lesson.get("vocabulary", []) for text in spoken_parts(item.get("text"))),
+        *(text for item in glossary_entries(lesson.get("words")) for text in spoken_parts(item["text"])),
     ])
 
 

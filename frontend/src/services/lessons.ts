@@ -33,6 +33,7 @@ export interface Lesson {
   notes: string[];
   partial: boolean;
   exampleContent?: ExampleContent;
+  glossaryEntries?: { text: string; suffix: string }[];
 }
 export interface LessonPage {
   items: Lesson[];

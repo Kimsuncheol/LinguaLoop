@@ -506,6 +506,8 @@ def test_audio_only_uses_source_language_text(monkeypatch, language, expression,
     lookup = Mock(return_value=b"test mp3")
     payload = {
         "language": language, "expression": expression,
+        "words": "check in 체크인하다 / run out 다 떨어지다",
+        "vocabulary": [{"text": expression, "meaning": "한국어 뜻"}],
         "meaning": "한국어 뜻", "translation": "한국어 번역", "reading": "한국어 발음",
         "dialogue": f"A: {example}\nB: Second turn.\nA: 한국어 번역",
         "expressions": [{"examples": [
@@ -523,9 +525,13 @@ def test_audio_only_uses_source_language_text(monkeypatch, language, expression,
     sign_in(api)
     content = api.get(f"/api/lessons/{language}/sample").json["exampleContent"]
     assert any(message["text"] == example for message in content["messages"])
+    if language != "en":
+        assert [message["speaker"] for message in content["messages"]] == ["A", "B", "A"]
 
     for clip, texts in [
         ("expression", [expression]),
+        ("vocabulary-0", [expression]),
+        ("glossary-1", ["run out"]),
         ("example", [example, "Second turn."]),
         (f"turn-{0 if language == 'en' else 1}", [example]),
     ]:

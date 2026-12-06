@@ -1,7 +1,7 @@
 import re
 import requests
 from flask import Blueprint, Response, jsonify, request, session
-from ..services.lesson_audio import CLIP, audio_texts, example_content, read_audio
+from ..services.lesson_audio import CLIP, audio_texts, example_content, glossary_entries, read_audio
 from ..services.lesson_catalog import detail, list_page
 from ..services.lessons import LessonNotFound, LessonsUnavailable
 
@@ -43,8 +43,10 @@ def lesson_detail(language, article_id):
         return jsonify(error="invalid_lesson_id"), 400
     def lesson_with_examples():
         lesson = detail(language, article_id)
+        if lesson.get("words"):
+            lesson = {**lesson, "glossaryEntries": glossary_entries(lesson["words"])}
         if lesson.get("dialogue") or lesson.get("expressions"):
-            return {**lesson, "exampleContent": example_content(lesson)}
+            lesson = {**lesson, "exampleContent": example_content(lesson)}
         return lesson
 
     return unavailable(lesson_with_examples)

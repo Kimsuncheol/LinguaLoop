@@ -14,11 +14,10 @@ const japaneseExamples = computed(() => ({
   intro: "",
   separateTranslation: null,
   messages: props.lesson.expressions.flatMap(expression => expression.examples.map(example => ({
-    speaker: "",
     text: example.text,
     reading: example.reading,
     translation: example.meaning,
-  }))),
+  }))).map((example, i) => ({ ...example, speaker: i % 2 ? "B" : "A" })),
 }));
 const hasExamples = computed(() => Boolean(props.lesson.exampleContent
   ? props.lesson.exampleContent.intro || props.lesson.exampleContent.messages.length
@@ -42,7 +41,7 @@ async function shareLesson() {
     shareField.value?.select();
   }
 }
-const wordItems = computed(() => vocabularyItems(props.lesson.words));
+const wordItems = computed(() => props.lesson.glossaryEntries ?? vocabularyItems(props.lesson.words).map(suffix => ({ text: "", suffix })));
 const tab = ref("Expressions");
 const tabs = computed(() =>
   props.lesson.language === "ja"
@@ -241,7 +240,7 @@ function navigate(event: KeyboardEvent) {
           class="vocabulary-list"
         >
           <li v-for="(word, i) in lesson.vocabulary" :key="`word-${i}`">
-            <h3 :lang="lesson.language">{{ word.text }}</h3>
+            <h3 :lang="lesson.language"><button type="button" class="expression-play" :aria-pressed="active === `vocabulary-${i}`" @click="play(`vocabulary-${i}`)">{{ word.text }}</button></h3>
             <p v-if="word.reading" class="reading" :lang="lesson.language">
               {{ word.reading }}
             </p>
@@ -264,7 +263,7 @@ function navigate(event: KeyboardEvent) {
             :key="`text-${i}`"
             class="lesson-copy"
           >
-            {{ item }}
+            <button v-if="item.text" type="button" class="expression-play" lang="en" :aria-pressed="active === `glossary-${i}`" @click="play(`glossary-${i}`)">{{ item.text }}</button><span>{{ item.suffix }}</span>
           </li>
           <li
             v-for="(note, i) in lesson.notes"
