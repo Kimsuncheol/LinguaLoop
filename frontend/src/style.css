@@ -680,6 +680,25 @@ h2 {
 .lesson-share-button:hover { background: var(--surface-soft); }
 .expression-play { background: transparent; border: 0; padding: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
 .expression-play:hover, .expression-play[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .2em; }
+.lesson-audio-status {
+  position: fixed;
+  z-index: 9;
+  inset-block-start: calc(68px + env(safe-area-inset-top, 0px));
+  inset-inline: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.lesson-audio-status span {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 4px 16px var(--shadow);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
 .example-section-header { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .example-section-header .lesson-share-button { margin-top: 0; flex: 0 0 44px; cursor: pointer; }
 .playable-bubble { cursor: pointer; }

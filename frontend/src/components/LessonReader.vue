@@ -9,9 +9,8 @@ import { lessonShareText } from "../services/lessonShare";
 import { shareOrCopy } from "../services/share";
 import type { Lesson } from "../services/lessons";
 const props = defineProps<{ lesson: Lesson }>();
-const { active, requested, loading, failed, play } = useLessonAudio(() => props.lesson);
+const { active, loading, failed, play } = useLessonAudio(() => props.lesson);
 const audioStatus = computed(() => loading.value ? "Loading lesson audio…" : failed.value ? "Lesson audio is unavailable right now." : "");
-const exampleAudioRequested = computed(() => requested.value === "example" || requested.value?.startsWith("turn-"));
 const japaneseExamples = computed(() => ({
   intro: "",
   separateTranslation: null,
@@ -150,9 +149,11 @@ function navigate(event: KeyboardEvent) {
     </div>
     <p v-if="lesson.reading" class="reading" :lang="lesson.language">{{ lesson.reading }}</p>
     <p v-if="lesson.meaning" class="meaning" lang="ko">{{ lesson.meaning }}</p>
-    <p v-if="audioStatus && !exampleAudioRequested" class="muted" role="status">
-      {{ t(audioStatus) }}
-    </p>
+    <Teleport to="body">
+      <div class="lesson-audio-status" role="status">
+        <span v-if="audioStatus">{{ t(audioStatus) }}</span>
+      </div>
+    </Teleport>
     <p v-if="shareStatus" class="muted" role="status">{{ shareStatus }}</p>
     <label v-if="sharedText" class="lesson-share-copy">
       {{ t("Copy this lesson text") }}
@@ -214,9 +215,6 @@ function navigate(event: KeyboardEvent) {
         </button>
       </div>
       <h2 v-else-if="mobile" class="lesson-section-heading">{{ t(section) }}</h2>
-      <p v-if="(section === 'Examples' || section === 'Dialogue') && audioStatus && exampleAudioRequested" class="muted" role="status">
-        {{ t(audioStatus) }}
-      </p>
       <template v-if="lesson.language === 'ja' && section === 'Expressions'">
         <section
           v-for="(expression, i) in lesson.expressions"

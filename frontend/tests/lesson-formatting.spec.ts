@@ -256,3 +256,53 @@ for (const [language, expression, text] of [
     ));
   });
 }
+
+for (const width of [390, 1200]) {
+  test(`audio feedback leaves lesson layout stable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(() => {
+      window.Audio = function () {
+        return document.createElement("audio");
+      } as unknown as typeof Audio;
+      Object.defineProperty(HTMLMediaElement.prototype, "play", {
+        value(this: HTMLMediaElement) {
+          document.addEventListener("test-audio-event", (event) => {
+            this.dispatchEvent(new Event((event as CustomEvent<string>).detail));
+          }, { once: true });
+          return Promise.resolve();
+        },
+      });
+    });
+    await fixture(page);
+    const snapshot = () => page.evaluate(() => [
+      window.scrollY,
+      ...Array.from(document.querySelectorAll(".lesson-title-row, .tabs, .lesson-section, .playable-bubble"))
+        .flatMap(element => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return [x, y, width, height];
+        }),
+    ]);
+    const expression = page.locator(".lesson-title-row .expression-play");
+    const speaker = page.getByRole("button", { name: "Listen to all examples" });
+    const bubble = page.locator(".playable-bubble").first();
+    if (width > 800) await page.getByRole("tab", { name: "Dialogue" }).click();
+    await expect(bubble).toBeVisible();
+
+    for (const [control, event] of [[expression, "playing"], [speaker, "playing"], [bubble, "error"]] as const) {
+      await control.scrollIntoViewIfNeeded();
+      const before = await snapshot();
+      await control.click();
+      await expect(page.getByRole("status").filter({ hasText: "Loading lesson audio" })).toBeVisible();
+      expect(await snapshot()).toEqual(before);
+      await page.evaluate(event => {
+        document.dispatchEvent(new CustomEvent("test-audio-event", { detail: event }));
+      }, event);
+      if (event === "error") {
+        await expect(page.getByRole("status").filter({ hasText: "Lesson audio is unavailable" })).toBeVisible();
+      } else {
+        await expect(page.getByText("Loading lesson audio…", { exact: true })).toHaveCount(0);
+      }
+      expect(await snapshot()).toEqual(before);
+    }
+  });
+}
