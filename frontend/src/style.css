@@ -39,7 +39,9 @@
 }
 * {
   box-sizing: border-box;
+  scrollbar-width: none;
 }
+*::-webkit-scrollbar { display: none; }
 body {
   margin: 0;
 }
@@ -725,17 +727,13 @@ h2 {
 
 .lesson-section-heading { margin-top: 0; font-size: 20px; }
 @media (max-width: 800px) {
-  html.mobile-lesson-reader { scrollbar-width: none; }
-  html.mobile-lesson-reader::-webkit-scrollbar,
-  html.mobile-lesson-reader body::-webkit-scrollbar { width: 0; height: 0; background: transparent; }
   .section-chips { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; padding: 12px 0; background: var(--page); }
   .section-chips a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 12px 20px; border-radius: 30px; background: var(--surface-soft); color: var(--muted); font-size: 13px; text-decoration: none; }
   .section-chips a.active { background: var(--feature-bg); color: var(--on-feature); }
   .lesson-section { scroll-margin-top: calc(100px + env(safe-area-inset-top, 0px)); }
 }
 @media (max-width: 800px) {
-  .section-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .section-chips::-webkit-scrollbar { display: none; }
+  .section-chips { flex-wrap: nowrap; overflow-x: auto; }
   .section-chips a { flex-shrink: 0; }
 }
 

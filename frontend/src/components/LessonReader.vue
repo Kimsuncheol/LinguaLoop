@@ -60,10 +60,6 @@ let viewport: MediaQueryList;
 let scrollFrame = 0;
 function updateViewport() {
   mobile.value = viewport.matches;
-  document.documentElement.classList.toggle(
-    "mobile-lesson-reader",
-    mobile.value,
-  );
 }
 function scrollToSection(name: string) {
   tab.value = name;
@@ -104,7 +100,6 @@ onUnmounted(() => {
   viewport.removeEventListener("change", updateViewport);
   window.removeEventListener("scroll", trackSection);
   window.cancelAnimationFrame(scrollFrame);
-  document.documentElement.classList.remove("mobile-lesson-reader");
 });
 function navigate(event: KeyboardEvent) {
   const i = tabs.value.indexOf(tab.value);
