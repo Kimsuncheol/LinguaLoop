@@ -72,7 +72,16 @@ const visibleItems = computed(() => props.items.filter(
     <div v-else-if="!loading && !error" class="review-empty-card">
       <h2>{{ t('Nothing saved yet') }}</h2>
       <p class="muted">{{ t(signedOut ? 'Sign in to save expressions for review.' : 'Open an expression in the library and tap Save for review to see it here.') }}</p>
-      <button type="button" @click="$emit('library')">{{ t(signedOut ? 'Back to sign in' : 'Browse library') }}</button>
+      <button class="primary review-empty-cta" type="button" @click="$emit('library')">
+        <svg class="review-empty-cta-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path v-if="signedOut" d="M15 4h5v16h-5M9 8l4 4-4 4M3 12h10" />
+          <path v-else d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14" />
+        </svg>
+        <span>{{ t(signedOut ? 'Back to sign in' : 'Browse library') }}</span>
+        <svg class="review-empty-cta-arrow" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14m-6-6 6 6-6 6" />
+        </svg>
+      </button>
     </div>
   </section>
 </template>

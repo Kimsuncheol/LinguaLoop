@@ -1003,6 +1003,46 @@ h2 {
 .review-empty-card {
   margin-top: 1.25rem;
 }
+.review-empty-card p {
+  margin: 0.5rem 0 0;
+}
+.review-empty-cta {
+  margin-top: 1.25rem;
+  gap: 0.625rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  letter-spacing: -0.01em;
+  box-shadow: 0 6px 18px var(--shadow), inset 0 1px 0 color-mix(in srgb, var(--on-feature) 16%, transparent);
+  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+.review-empty-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px var(--shadow), inset 0 1px 0 color-mix(in srgb, var(--on-feature) 20%, transparent);
+  opacity: 0.94;
+}
+.review-empty-cta:active {
+  transform: translateY(0) scale(0.98);
+}
+.review-empty-cta svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.review-empty-cta .review-empty-cta-arrow {
+  width: 16px;
+  height: 16px;
+  opacity: 0.85;
+  transition: transform 160ms ease;
+}
+.review-empty-cta:hover .review-empty-cta-arrow {
+  transform: translateX(3px);
+}
 .review-skeleton {
   display: grid;
   gap: 0.5rem;
