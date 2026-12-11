@@ -897,3 +897,132 @@ h2 {
 .settings-list .muted, .review-empty p { margin: 0; }
 .review-empty { padding: 24px; margin-top: 28px; }
 .review-empty button { margin-top: 16px; }
+
+.review-view,
+.review-reader {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+.review-view h1 {
+  margin-block: 0 0.35rem;
+}
+.review-intro {
+  margin-block: 0 1.25rem;
+}
+.review-filters,
+.review-lesson-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+.review-filters {
+  margin-bottom: 1.25rem;
+}
+.review-pill {
+  min-height: 44px;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.review-pill[aria-pressed="true"],
+.review-play {
+  background: var(--feature-bg);
+  color: var(--on-feature);
+}
+.review-list-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.review-list-heading h2,
+.review-empty-card h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.review-list-heading span,
+.review-open small {
+  font-size: 0.8125rem;
+}
+.review-items {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.review-row,
+.review-empty-card,
+.review-hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+}
+.review-row {
+  display: flex;
+  align-items: center;
+}
+.review-open,
+.review-remove {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  min-height: 44px;
+}
+.review-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  text-align: start;
+  border-radius: inherit;
+}
+.review-open strong,
+.review-open small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.review-remove {
+  margin-right: 0.375rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.review-empty-card,
+.review-hero {
+  padding: 1.125rem;
+}
+.review-empty-card {
+  margin-top: 1.25rem;
+}
+.review-skeleton {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem;
+}
+.review-skeleton .skeleton:first-child {
+  width: 65%;
+}
+.review-skeleton .skeleton:last-child {
+  width: 25%;
+}
+.reader-workspace.review-reader {
+  display: block;
+}
+.review-back {
+  margin-bottom: 1.125rem;
+}
+.review-hero-language {
+  margin: 0 0 0.5rem;
+}
+.review-lesson-actions {
+  margin-block: 0.625rem;
+}

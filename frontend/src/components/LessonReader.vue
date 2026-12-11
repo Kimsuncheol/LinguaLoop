@@ -7,8 +7,8 @@ import LessonDialogue from "./LessonDialogue.vue";
 import { vocabularyItems } from "../services/vocabulary";
 import { lessonShareText } from "../services/lessonShare";
 import { shareOrCopy } from "../services/share";
-import type { Lesson } from "../services/lessons";
-const props = defineProps<{ lesson: Lesson }>();
+import { languageName, type Lesson } from "../services/lessons";
+const props = defineProps<{ lesson: Lesson; fromReview?: boolean }>();
 const { active, failed, play } = useLessonAudio(() => props.lesson);
 const japaneseExamples = computed(() => ({
   intro: "",
@@ -121,24 +121,33 @@ function navigate(event: KeyboardEvent) {
 </script>
 <template>
   <article class="reader-content" :aria-label="t('Lesson detail')">
-    <div class="lesson-title-row">
-      <h1 tabindex="-1" :lang="lesson.language">
-        <button v-if="lesson.expression" class="expression-play" type="button" @click="play('expression')" :aria-pressed="active === 'expression'">
-          {{ lesson.expression }}
+    <div class="lesson-title-area" :class="{ 'review-hero': fromReview }">
+      <p v-if="fromReview" class="muted review-hero-language">{{ languageName(lesson.language) }}</p>
+      <div class="lesson-title-row">
+        <h1 tabindex="-1" :lang="lesson.language">
+          <button v-if="lesson.expression && !fromReview" class="expression-play" type="button" @click="play('expression')" :aria-pressed="active === 'expression'">
+            {{ lesson.expression }}
+          </button>
+          <template v-else>{{ lesson.expression || lesson.title || t("Lesson text unavailable") }}</template>
+        </h1>
+        <button
+          class="lesson-share-button"
+          type="button"
+          :aria-label="t('Share lesson')"
+          :title="t('Share lesson')"
+          @click="shareLesson"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" />
+          </svg>
         </button>
-        <template v-else>{{ lesson.title || t("Lesson text unavailable") }}</template>
-      </h1>
-      <button
-        class="lesson-share-button"
-        type="button"
-        :aria-label="t('Share lesson')"
-        :title="t('Share lesson')"
-        @click="shareLesson"
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" />
-        </svg>
-      </button>
+      </div>
+      <div v-if="$slots['review-action'] || (fromReview && lesson.expression)" class="review-lesson-actions">
+        <button v-if="fromReview && lesson.expression" type="button" class="review-pill review-play"
+          :aria-pressed="active === 'expression'" @click="play('expression')"
+        >{{ t('Play audio') }}</button>
+        <slot name="review-action" />
+      </div>
     </div>
     <p v-if="lesson.reading" class="reading" :lang="lesson.language">{{ lesson.reading }}</p>
     <p v-if="lesson.meaning" class="meaning" lang="ko">{{ lesson.meaning }}</p>

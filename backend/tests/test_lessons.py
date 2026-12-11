@@ -547,3 +547,38 @@ def test_audio_only_uses_source_language_text(monkeypatch, language, expression,
     assert api.get(f"{path}/expression").status_code == 404
     assert api.get(f"{path}/meaning").status_code == 400
     lookup.assert_not_called()
+
+
+def test_review_requires_session_and_csrf(monkeypatch):
+    save = Mock()
+    monkeypatch.setattr(lesson_routes, "set_saved", save)
+    api = client()
+    headers = {"X-Requested-With": "LinguaLoop"}
+    assert api.get("/api/review").status_code == 401
+    assert api.put("/api/review/en/lesson", headers=headers).status_code == 401
+    sign_in(api)
+    assert api.put("/api/review/en/lesson").status_code == 403
+    assert api.delete("/api/review/en/lesson").status_code == 403
+    assert api.put("/api/review/fr/lesson", headers=headers).status_code == 400
+    assert api.put("/api/review/en/invalid.id", headers=headers).status_code == 400
+    save.assert_not_called()
+
+
+def test_review_uses_session_account_for_reads_and_writes(monkeypatch):
+    items = [{"id": "lesson", "language": "en", "expression": "Look it up."}]
+    listed, saved = Mock(return_value=items), Mock()
+    monkeypatch.setattr(lesson_routes, "list_saved", listed)
+    monkeypatch.setattr(lesson_routes, "set_saved", saved)
+    api = client()
+    sign_in(api)
+    path = "/api/review/en/lesson?user_id=google:other"
+    headers = {"X-Requested-With": "LinguaLoop"}
+
+    response = api.get("/api/review?user_id=google:other")
+    assert response.json == {"items": items}
+    assert response.headers["Cache-Control"] == "no-store"
+    listed.assert_called_once_with("kakao:1")
+    assert api.put(path, json={"user_id": "google:other"}, headers=headers).json == {"saved": True}
+    saved.assert_called_with("kakao:1", "en", "lesson", True)
+    assert api.delete(path, headers=headers).json == {"saved": False}
+    saved.assert_called_with("kakao:1", "en", "lesson", False)

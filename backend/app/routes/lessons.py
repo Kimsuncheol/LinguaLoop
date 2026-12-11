@@ -3,6 +3,7 @@ import requests
 from flask import Blueprint, Response, jsonify, request, session
 from ..services.lesson_audio import CLIP, audio_texts, example_content, glossary_entries, read_audio
 from ..services.lesson_catalog import detail, list_page
+from ..services.review import list_saved, set_saved
 from ..services.lessons import LessonNotFound, LessonsUnavailable
 
 lessons = Blueprint("lessons", __name__)
@@ -73,3 +74,29 @@ def lesson_audio(language, article_id, clip):
     if not audio:
         return jsonify(error="audio_unavailable"), 404
     return Response(audio, mimetype="audio/mpeg")
+
+
+@lessons.get("/review")
+def review_list():
+    user = session.get("user")
+    if not user:
+        return jsonify(error="unauthenticated"), 401
+    return unavailable(lambda: {"items": list_saved(user["id"])})
+
+
+@lessons.route("/review/<language>/<article_id>", methods=["PUT", "DELETE"])
+def review_bookmark(language, article_id):
+    user = session.get("user")
+    if not user:
+        return jsonify(error="unauthenticated"), 401
+    if language not in {"en", "ja", "zh"}:
+        return jsonify(error="invalid_language"), 400
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", article_id):
+        return jsonify(error="invalid_lesson_id"), 400
+    saved = request.method == "PUT"
+    return unavailable(lambda: _update_bookmark(user["id"], language, article_id, saved))
+
+
+def _update_bookmark(account_id, language, article_id, saved):
+    set_saved(account_id, language, article_id, saved)
+    return {"saved": saved}

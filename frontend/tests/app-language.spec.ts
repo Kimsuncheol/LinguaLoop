@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 async function fixture(page: Page, signedIn = false) {
   await page.addInitScript(() => localStorage.setItem('lingualoop-dismissed-release', '2099-01-01T00:00:00.000Z'));
   await page.route('**/api/auth/me', route => route.fulfill(signedIn ? { json: { id: 'fixture', name: 'Learner' } } : { status: 401, json: { error: 'unauthenticated' } }));
+  if (signedIn) await page.route('**/api/review', route => route.fulfill({ json: { items: [] } }));
   await page.route('**/api/lessons**', route => {
     const url = new URL(route.request().url());
     const language = url.searchParams.get('language') || url.pathname.split('/')[3];
@@ -221,10 +222,48 @@ for (const signedIn of [false, true]) {
     await expect(preferences.getByRole('button', { name: 'App language English' })).toBeVisible();
     await tab('Review').click();
     await expect(tab('Review')).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByText('Your review list is empty.')).toBeVisible();
-    await page.getByRole('button', { name: 'Browse library' }).click();
+    await expect(page.getByRole('heading', { name: 'Nothing saved yet' })).toBeVisible();
+    await page.getByRole('button', { name: signedIn ? 'Browse library' : 'Back to sign in' }).click();
     await expect(tab('Library')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator(signedIn ? '.language-grid' : '.welcome')).toBeVisible();
     await expect(page.getByRole('banner')).toBeVisible();
   });
 }
+
+test('save an expression and reopen it from filtered Review', async ({ page }) => {
+  await fixture(page, true);
+  await page.setViewportSize({ width: 390, height: 742 });
+  let items = [{ id: 'fixture', language: 'en', expression: 'Look it up.' }];
+  await page.route('**/api/review', route => route.fulfill({ json: { items } }));
+  await page.route('**/api/review/ja/fixture', route => {
+    const method = route.request().method();
+    expect(route.request().headers()['x-requested-with']).toBe('LinguaLoop');
+    if (method === 'PUT') {
+      items = [{ id: 'fixture', language: 'ja', expression: '歯磨き粉を絞り出す' }, ...items];
+    } else {
+      expect(method).toBe('DELETE');
+      items = items.filter(item => item.language !== 'ja');
+    }
+    return route.fulfill({ json: { saved: method === 'PUT' } });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Japanese', exact: true }).click();
+  await page.locator('.lesson-card').click();
+  await page.getByRole('button', { name: 'Save for review', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Saved for review' })).toHaveAttribute('aria-pressed', 'true');
+  const reviewTab = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Review' });
+  await reviewTab.click();
+  await page.getByRole('button', { name: 'Japanese', exact: true }).click();
+  await expect(page.getByText('Look it up.')).toHaveCount(0);
+  await page.getByRole('button', { name: '歯磨き粉を絞り出す Japanese' }).click();
+  await expect(page.getByRole('heading', { name: '歯磨き粉を絞り出す', level: 1 })).toBeVisible();
+  await expect(reviewTab).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: '← Back to Review' }).click();
+  await expect(page.getByRole('button', { name: 'Japanese', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Remove 歯磨き粉を絞り出す from review' }).click();
+  await expect(page.getByText('Look it up.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Look it up.')).toBeVisible();
+  await expect(page.getByText('歯磨き粉を絞り出す')).toHaveCount(0);
+});

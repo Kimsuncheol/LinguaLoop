@@ -76,7 +76,7 @@ function openPanel(panel: PanelView) {
 const currentView = computed(() => guestPanel.value ?? library.value?.view.kind);
 const activeTab = computed(() => {
   const current = currentView.value;
-  if (current === 'review') return 'Review';
+  if (current === 'review' || library.value?.fromReview) return 'Review';
   if (current === 'settings' || current === 'appearance' || current === 'app-language') return 'Settings';
   return 'Library';
 });
@@ -218,7 +218,7 @@ async function signOut() {
       <AppLanguage v-if="guestPanel === 'app-language'" @back="closeGuestPanel" />
       <AppearanceView v-else-if="guestPanel === 'appearance'" @back="closeGuestPanel" />
       <SettingsView v-else-if="guestPanel === 'settings'" @open="openPanel" />
-      <ReviewView v-else-if="guestPanel === 'review'" @library="goHome" />
+      <ReviewView v-else-if="guestPanel === 'review'" signed-out @library="goHome" />
       <LoadingSkeleton v-else-if="loading" library :label="t('Loading your session')" />
       <div v-else-if="error" role="alert" class="error">
         <p>{{ t(error) }}</p>

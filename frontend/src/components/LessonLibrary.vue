@@ -11,6 +11,7 @@ import {
   newestLessonFirst,
 } from "../services/lessons";
 import { useLibraryNavigation, type LibraryView, type PanelView } from "../services/navigation";
+import { loadReview, updateReview, reviewKey, type SavedExpression } from "../services/review";
 import AppearanceView from "./AppearanceView.vue";
 import SettingsView from "./SettingsView.vue";
 import ReviewView from "./ReviewView.vue";
@@ -64,6 +65,53 @@ async function load() {
     if (listController === controller) loading.value = false;
   }
 }
+const savedItems = ref<SavedExpression[]>([]);
+const reviewFilter = ref<Language | "all">("all");
+const reviewLoading = ref(false);
+const reviewLoaded = ref(false);
+const reviewError = ref("");
+const reviewUpdateError = ref("");
+const reviewPending = ref(false);
+let reviewRequest: Promise<void> | undefined;
+
+function refreshReview() {
+  if (reviewRequest) return reviewRequest;
+  if (reviewPending.value) return;
+  reviewLoading.value = true;
+  reviewError.value = "";
+  reviewRequest = loadReview()
+    .then(items => {
+      savedItems.value = items;
+      reviewLoaded.value = true;
+    })
+    .catch((cause: Error) => { reviewError.value = cause.message; })
+    .finally(() => {
+      reviewLoading.value = false;
+      reviewRequest = undefined;
+    });
+  return reviewRequest;
+}
+
+function isSaved(item: SavedExpression) {
+  return savedItems.value.some(saved => reviewKey(saved) === reviewKey(item));
+}
+
+async function changeSaved(item: SavedExpression, saved: boolean) {
+  if (reviewPending.value) return;
+  reviewPending.value = true;
+  reviewUpdateError.value = "";
+  try {
+    await reviewRequest;
+    await updateReview(item, saved);
+    const others = savedItems.value.filter(old => reviewKey(old) !== reviewKey(item));
+    savedItems.value = saved ? [item, ...others] : others;
+  } catch (cause) {
+    reviewUpdateError.value = (cause as Error).message;
+  } finally {
+    reviewPending.value = false;
+  }
+}
+
 const detailCache = new Map<string, Lesson>();
 const {
   entry,
@@ -77,7 +125,9 @@ const {
   stay,
   leave,
 } = useLibraryNavigation(restoreView);
+const fromReview = computed(() => view.value.kind === "lesson" && entry.value.parent === "review");
 const backLabel = computed(() =>
+  fromReview.value ? "← Back to Review" :
   entry.value.parent === "lesson" ? "← Previous lesson" : "← Back to library",
 );
 async function restoreView(target: LibraryView) {
@@ -87,13 +137,20 @@ async function restoreView(target: LibraryView) {
   detailLoading.value = false;
   error.value = "";
   detailError.value = "";
+  reviewUpdateError.value = "";
   selected.value = null;
   language.value = target.language;
   if (target.kind === "expressions") {
     if (!state.value.loaded) await load();
     return;
   }
+  if (target.kind === "review") {
+    const request = refreshReview();
+    if (!reviewLoaded.value) await request;
+    return;
+  }
   if (target.kind !== "lesson") return;
+  if (!reviewLoaded.value) void refreshReview();
   const controller = new AbortController();
   detailController = controller;
   detailLoading.value = true;
@@ -114,7 +171,7 @@ async function restoreView(target: LibraryView) {
 function openExpressions(value: Language) {
   navigate({ kind: "expressions", language: value });
 }
-function open(item: Lesson) {
+function open(item: Pick<Lesson, "id" | "language">) {
   navigate({ kind: "lesson", language: item.language, ids: [item.id] });
 }
 function retry() {
@@ -143,7 +200,7 @@ watch(
   { flush: "post" },
 );
 function openPanel(kind: PanelView) { navigate({ kind, language: language.value }); }
-defineExpose({ home, openPanel, view });
+defineExpose({ home, openPanel, view, fromReview });
 onUnmounted(() => {
   loadMoreObserver?.disconnect();
   listController?.abort();
@@ -154,7 +211,18 @@ onUnmounted(() => {
   <AppLanguage v-if="view.kind === 'app-language'" @back="back" />
   <AppearanceView v-if="view.kind === 'appearance'" @back="back" />
   <SettingsView v-if="view.kind === 'settings'" @open="openPanel" />
-  <ReviewView v-if="view.kind === 'review'" @library="home" />
+  <ReviewView
+    v-if="view.kind === 'review'"
+    v-model:filter="reviewFilter"
+    :items="savedItems"
+    :loading="reviewLoading"
+    :error="reviewError || reviewUpdateError"
+    :pending="reviewPending"
+    @library="home"
+    @retry="() => { reviewUpdateError = ''; refreshReview(); }"
+    @open="open"
+    @remove="item => changeSaved(item, false)"
+  />
   <BackToTop v-if="view.kind === 'expressions'" />
   <ExitConfirmation
     :open="exitRequested"
@@ -185,8 +253,8 @@ onUnmounted(() => {
         </button>
       </nav>
     </template>
-    <div v-if="view.kind === 'lesson'" class="reader-workspace">
-      <aside class="lesson-sidebar" :aria-label="t('Lessons on this page')">
+    <div v-if="view.kind === 'lesson'" class="reader-workspace" :class="{ 'review-reader': fromReview }">
+      <aside v-if="!fromReview" class="lesson-sidebar" :aria-label="t('Lessons on this page')">
         <div class="lesson-sidebar-scroll">
           <p class="eyebrow">{{ t('{language} lessons', { language: languageName(language) }) }}</p>
           <button
@@ -203,6 +271,7 @@ onUnmounted(() => {
         </div>
       </aside>
       <div>
+        <button v-if="fromReview" type="button" class="review-pill review-back" @click="back">{{ t(backLabel) }}</button>
         <div
           v-if="detailLoading"
           class="detail-skeleton"
@@ -218,14 +287,26 @@ onUnmounted(() => {
           </div>
         </div>
         <div v-else-if="detailError" class="error" role="alert">
-          <button class="text-button" @click="back">{{ t(backLabel) }}</button>
+          <button v-if="!fromReview" class="text-button" @click="back">{{ t(backLabel) }}</button>
           <p>{{ t(detailError) }}</p>
           <button class="secondary" @click="retry">{{ t("Try again") }}</button>
         </div>
         <LessonReader
           v-else-if="selected"
           :lesson="selected"
-        />
+          :from-review="fromReview"
+        >
+          <template #review-action>
+            <button v-if="reviewLoaded" type="button" class="review-pill"
+              :disabled="reviewPending || reviewLoading"
+              :aria-pressed="isSaved(selected)"
+              @click="changeSaved(selected, !isSaved(selected))"
+            >{{ t(isSaved(selected) ? 'Saved for review' : 'Save for review') }}</button>
+            <span v-else-if="reviewLoading" class="muted" role="status">{{ t('Loading your review list') }}</span>
+            <button v-else type="button" class="review-pill" @click="refreshReview">{{ t('Retry loading review') }}</button>
+            <span v-if="reviewUpdateError || reviewError" class="muted" role="alert">{{ t(reviewUpdateError || reviewError) }}</span>
+          </template>
+        </LessonReader>
       </div>
     </div>
     <template v-else-if="view.kind === 'expressions'">

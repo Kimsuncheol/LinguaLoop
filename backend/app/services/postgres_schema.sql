@@ -100,3 +100,12 @@ CREATE TABLE IF NOT EXISTS lesson_audio (
     clip_key text PRIMARY KEY,
     mp3 bytea NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS review_expressions (
+    user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    source text NOT NULL,
+    external_id text NOT NULL,
+    saved_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, source, external_id),
+    FOREIGN KEY (source, external_id) REFERENCES lesson_sources (source, external_id) ON DELETE CASCADE
+);
