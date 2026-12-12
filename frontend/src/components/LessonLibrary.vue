@@ -11,7 +11,7 @@ import {
   newestLessonFirst,
 } from "../services/lessons";
 import { useLibraryNavigation, type LibraryView, type PanelView } from "../services/navigation";
-import { loadReview, updateReview, reviewKey, type SavedExpression } from "../services/review";
+import { loadReview, removeReview, reviewKey, type SavedExpression } from "../services/review";
 import AppearanceView from "./AppearanceView.vue";
 import SettingsView from "./SettingsView.vue";
 import ReviewView from "./ReviewView.vue";
@@ -92,19 +92,14 @@ function refreshReview() {
   return reviewRequest;
 }
 
-function isSaved(item: SavedExpression) {
-  return savedItems.value.some(saved => reviewKey(saved) === reviewKey(item));
-}
-
-async function changeSaved(item: SavedExpression, saved: boolean) {
+async function removeSaved(item: SavedExpression) {
   if (reviewPending.value) return;
   reviewPending.value = true;
   reviewUpdateError.value = "";
   try {
     await reviewRequest;
-    await updateReview(item, saved);
-    const others = savedItems.value.filter(old => reviewKey(old) !== reviewKey(item));
-    savedItems.value = saved ? [item, ...others] : others;
+    await removeReview(item);
+    savedItems.value = savedItems.value.filter(old => reviewKey(old) !== reviewKey(item));
   } catch (cause) {
     reviewUpdateError.value = (cause as Error).message;
   } finally {
@@ -145,7 +140,6 @@ async function restoreView(target: LibraryView) {
     return;
   }
   if (target.kind !== "lesson") return;
-  if (!reviewLoaded.value) void refreshReview();
   const controller = new AbortController();
   detailController = controller;
   detailLoading.value = true;
@@ -216,7 +210,7 @@ onUnmounted(() => {
     @library="home"
     @retry="() => { reviewUpdateError = ''; refreshReview(); }"
     @open="open"
-    @remove="item => changeSaved(item, false)"
+    @remove="removeSaved"
   />
   <BackToTop v-if="view.kind === 'expressions'" />
   <ExitConfirmation
@@ -289,18 +283,7 @@ onUnmounted(() => {
           :key="reviewKey(selected)"
           :lesson="selected"
           :from-review="fromReview"
-        >
-          <template #review-action>
-            <button v-if="reviewLoaded" type="button" class="review-pill"
-              :disabled="reviewPending || reviewLoading"
-              :aria-pressed="isSaved(selected)"
-              @click="changeSaved(selected, !isSaved(selected))"
-            >{{ t(isSaved(selected) ? 'Saved for review' : 'Save for review') }}</button>
-            <span v-else-if="reviewLoading" class="muted" role="status">{{ t('Loading your review list') }}</span>
-            <button v-else type="button" class="review-pill" @click="refreshReview">{{ t('Retry loading review') }}</button>
-            <span v-if="reviewUpdateError || reviewError" class="muted" role="alert">{{ t(reviewUpdateError || reviewError) }}</span>
-          </template>
-        </LessonReader>
+        />
       </div>
     </div>
     <template v-else-if="view.kind === 'expressions'">

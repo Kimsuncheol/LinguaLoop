@@ -1,4 +1,4 @@
 {
-  "message": "Expressions are now marked as studied automatically when you reach the end.",
-  "messageKo": "표현 상세 화면의 끝에 도달하면 자동으로 학습 완료로 표시됩니다."
+  "message": "Expression details now use automatic study tracking without a manual Review button.",
+  "messageKo": "표현 상세 화면에서 복습 저장 버튼을 없애고 학습 완료를 자동으로 기록합니다."
 }

@@ -304,7 +304,6 @@ for (const width of [390, 1200]) {
     const bubble = page.locator(".playable-bubble").first();
     if (width > 800) await page.getByRole("tab", { name: "Dialogue" }).click();
     await expect(bubble).toBeVisible();
-    await expect(page.getByRole("button", { name: "Save for review" })).toBeEnabled();
 
     for (const [control, event] of [[expression, "playing"], [speaker, "playing"], [bubble, "error"]] as const) {
       await control.scrollIntoViewIfNeeded();

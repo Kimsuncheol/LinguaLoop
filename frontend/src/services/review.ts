@@ -22,12 +22,12 @@ export async function loadReview(): Promise<SavedExpression[]> {
   return (await response.json()).items;
 }
 
-export async function updateReview(item: SavedExpression, saved: boolean) {
+export async function removeReview(item: SavedExpression) {
   await request(
     `/api/review/${item.language}/${encodeURIComponent(item.id)}`,
     "Unable to update your review list.",
     {
-      method: saved ? "PUT" : "DELETE",
+      method: "DELETE",
       headers: { "X-Requested-With": "LinguaLoop" },
     },
   );

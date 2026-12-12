@@ -234,28 +234,26 @@ for (const signedIn of [false, true]) {
   });
 }
 
-test('save an expression and reopen it from filtered Review', async ({ page }) => {
+test('open and remove an existing bookmark from filtered Review', async ({ page }) => {
   await fixture(page, true);
   await page.setViewportSize({ width: 390, height: 742 });
-  let items = [{ id: 'fixture', language: 'en', expression: 'Look it up.' }];
+  let items = [
+    { id: 'fixture', language: 'ja', expression: '歯磨き粉を絞り出す' },
+    { id: 'fixture', language: 'en', expression: 'Look it up.' },
+  ];
   await page.route('**/api/review', route => route.fulfill({ json: { items } }));
   await page.route('**/api/review/ja/fixture', route => {
-    const method = route.request().method();
+    expect(route.request().method()).toBe('DELETE');
     expect(route.request().headers()['x-requested-with']).toBe('LinguaLoop');
-    if (method === 'PUT') {
-      items = [{ id: 'fixture', language: 'ja', expression: '歯磨き粉を絞り出す' }, ...items];
-    } else {
-      expect(method).toBe('DELETE');
-      items = items.filter(item => item.language !== 'ja');
-    }
-    return route.fulfill({ json: { saved: method === 'PUT' } });
+    items = items.filter(item => item.language !== 'ja');
+    return route.fulfill({ json: { saved: false } });
   });
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Japanese', exact: true }).click();
   await page.locator('.lesson-card').click();
-  await page.getByRole('button', { name: 'Save for review', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved for review' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.reader-content h1')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Saved? for review/ })).toHaveCount(0);
   const reviewTab = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Review' });
   await reviewTab.click();
   await page.getByRole('button', { name: 'Japanese', exact: true }).click();
@@ -263,6 +261,7 @@ test('save an expression and reopen it from filtered Review', async ({ page }) =
   await page.getByRole('button', { name: '歯磨き粉を絞り出す Japanese' }).click();
   await expect(page.getByRole('heading', { name: '歯磨き粉を絞り出す', level: 1 })).toBeVisible();
   await expect(reviewTab).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('button', { name: /Saved? for review/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '← Back to Review' })).toHaveCount(0);
   await page.goBack();
   await expect(page.getByRole('button', { name: 'Japanese', exact: true })).toHaveAttribute('aria-pressed', 'true');

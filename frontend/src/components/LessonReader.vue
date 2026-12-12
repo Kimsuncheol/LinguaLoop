@@ -145,11 +145,10 @@ function navigate(event: KeyboardEvent) {
           </svg>
         </button>
       </div>
-      <div v-if="$slots['review-action'] || (fromReview && lesson.expression)" class="review-lesson-actions">
-        <button v-if="fromReview && lesson.expression" type="button" class="review-pill review-play"
+      <div v-if="fromReview && lesson.expression" class="review-lesson-actions">
+        <button type="button" class="review-pill review-play"
           :aria-pressed="active === 'expression'" @click="play('expression')"
         >{{ t('Play audio') }}</button>
-        <slot name="review-action" />
       </div>
     </div>
     <p v-if="lesson.reading" class="reading" :lang="lesson.language">{{ lesson.reading }}</p>
