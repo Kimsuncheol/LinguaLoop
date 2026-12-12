@@ -117,7 +117,8 @@ test('System follows Korean, explicit English persists, and signed-out settings 
   await expect(page.getByRole('heading', { name: 'App language', exact: true })).toBeVisible();
   await page.reload(); await expect(page.locator('input[value=en]')).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await page.getByRole('button', { name: '← Back', exact: true }).click();
+  await expect(page.getByRole('button', { name: '← Back', exact: true })).toHaveCount(0);
+  await page.goBack();
   await expect(page.locator('.welcome')).toBeVisible();
   await settings(page); await page.locator('input[value=system]').check();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
@@ -135,7 +136,8 @@ test('UI language preserves course, source text and the open lesson', async ({ p
   page.on('request', request => { if (request.url().includes('/api/lessons?')) requests.push(new URL(request.url()).searchParams.get('language')!); });
   await page.goto('/'); await page.getByRole('button', { name: 'Japanese', exact: true }).click();
   await expect(page.locator('.lesson-card')).toBeVisible(); await settings(page); await page.locator('input[value=ko]').check();
-  await page.getByRole('button', { name: '← 뒤로', exact: true }).click();
+  await expect(page.getByRole('button', { name: '← 뒤로', exact: true })).toHaveCount(0);
+  await page.goBack();
   await expect(page.getByRole('heading', { name: '일본어 표현', exact: true })).toBeVisible();
   await expect(page.locator('.lesson-card h2')).toHaveText('歯磨き粉を絞り出す');
   await expect(page.locator('.lesson-card .reading')).toHaveText('はみがきこを しぼりだす');
@@ -158,7 +160,8 @@ test('unavailable storage defaults to System and still allows changing language'
   await fixture(page); await page.addInitScript(() => { Storage.prototype.getItem = () => { throw new Error('Unavailable'); }; Storage.prototype.setItem = () => { throw new Error('Unavailable'); }; });
   await page.goto('/'); await settings(page); await expect(page.locator('input[value=system]')).toBeChecked();
   await page.locator('input[value=ko]').check(); await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
-  await page.getByRole('button', { name: '← 뒤로', exact: true }).click();
+  await expect(page.getByRole('button', { name: '← 뒤로', exact: true })).toHaveCount(0);
+  await page.goBack();
   await expect(page.getByRole('link', { name: '카카오톡으로 시작하기 →' })).toBeVisible();
 });
 test('Korean loading, errors and release notices use the interface language', async ({ page }) => {
@@ -187,7 +190,7 @@ test('signed-in language settings survive reload and Back/Forward', async ({ pag
 test('invalid saved preference defaults to System and session network errors are localized', async ({ page }) => {
   await fixture(page); await page.addInitScript(() => { if (!localStorage.getItem('lingualoop-app-language')) localStorage.setItem('lingualoop-app-language', 'invalid'); });
   await page.goto('/'); await settings(page); await expect(page.locator('input[value=system]')).toBeChecked();
-  await page.locator('input[value=ko]').check(); await page.getByRole('button', { name: '← 뒤로', exact: true }).click();
+  await page.locator('input[value=ko]').check(); await expect(page.getByRole('button', { name: '← 뒤로', exact: true })).toHaveCount(0); await page.goBack();
   await page.route('**/api/auth/me', route => route.abort()); await page.reload();
   await expect(page.getByRole('alert')).toContainText('로그인 정보를 불러오지 못했습니다.');
   await expect(page.getByRole('button', { name: '다시 시도', exact: true })).toBeVisible();
@@ -208,7 +211,7 @@ for (const signedIn of [false, true]) {
     await expect(tab('Settings')).toHaveAttribute('aria-current', 'page');
     await preferences.getByRole('button', { name: 'Appearance System' }).click();
     await expect(page.getByRole('banner')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '← Back', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '← Back', exact: true })).toHaveCount(0);
     await page.getByRole('radio', { name: /Dark/ }).check();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.reload();
@@ -218,7 +221,8 @@ for (const signedIn of [false, true]) {
     await preferences.getByRole('button', { name: 'App language System' }).click();
     await expect(page.getByRole('banner')).toHaveCount(0);
     await page.getByRole('radio', { name: /English/ }).check();
-    await page.getByRole('button', { name: '← Back', exact: true }).click();
+    await expect(page.getByRole('button', { name: '← Back', exact: true })).toHaveCount(0);
+    await page.goBack();
     await expect(preferences.getByRole('button', { name: 'App language English' })).toBeVisible();
     await tab('Review').click();
     await expect(tab('Review')).toHaveAttribute('aria-current', 'page');
@@ -259,7 +263,8 @@ test('save an expression and reopen it from filtered Review', async ({ page }) =
   await page.getByRole('button', { name: '歯磨き粉を絞り出す Japanese' }).click();
   await expect(page.getByRole('heading', { name: '歯磨き粉を絞り出す', level: 1 })).toBeVisible();
   await expect(reviewTab).toHaveAttribute('aria-current', 'page');
-  await page.getByRole('button', { name: '← Back to Review' }).click();
+  await expect(page.getByRole('button', { name: '← Back to Review' })).toHaveCount(0);
+  await page.goBack();
   await expect(page.getByRole('button', { name: 'Japanese', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Remove 歯磨き粉を絞り出す from review' }).click();
   await expect(page.getByText('Look it up.')).toBeVisible();

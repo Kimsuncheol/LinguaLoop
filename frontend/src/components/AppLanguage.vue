@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { appLanguage, locale, setAppLanguage, t, type AppLanguage } from '../services/appLanguage';
-defineEmits<{ back: [] }>();
 const options: { value: AppLanguage; label: string; description: string }[] = [
   { value: 'system', label: 'System', description: 'Use your device language.' },
   { value: 'en', label: 'English', description: 'Display the app in English.' },
@@ -9,7 +8,6 @@ const options: { value: AppLanguage; label: string; description: string }[] = [
 </script>
 <template>
   <section class="view app-language-view" :aria-label="t('App language')">
-    <button class="text-button" @click="$emit('back')">{{ t('← Back') }}</button>
     <h1 tabindex="-1">{{ t('App language') }}</h1>
     <p class="muted">{{ t('Choose the language used throughout LinguaLoop. Lesson content stays in its original language.') }}</p>
     <fieldset class="language-options">

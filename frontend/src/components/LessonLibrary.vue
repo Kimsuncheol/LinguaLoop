@@ -117,7 +117,6 @@ const {
   entry,
   view,
   navigate,
-  back,
   home,
   exitRequested,
   exitReady,
@@ -126,10 +125,6 @@ const {
   leave,
 } = useLibraryNavigation(restoreView);
 const fromReview = computed(() => view.value.kind === "lesson" && entry.value.parent === "review");
-const backLabel = computed(() =>
-  fromReview.value ? "← Back to Review" :
-  entry.value.parent === "lesson" ? "← Previous lesson" : "← Back to library",
-);
 async function restoreView(target: LibraryView) {
   listController?.abort();
   detailController?.abort();
@@ -208,8 +203,8 @@ onUnmounted(() => {
 });
 </script>
 <template>
-  <AppLanguage v-if="view.kind === 'app-language'" @back="back" />
-  <AppearanceView v-if="view.kind === 'appearance'" @back="back" />
+  <AppLanguage v-if="view.kind === 'app-language'" />
+  <AppearanceView v-if="view.kind === 'appearance'" />
   <SettingsView v-if="view.kind === 'settings'" @open="openPanel" />
   <ReviewView
     v-if="view.kind === 'review'"
@@ -271,7 +266,6 @@ onUnmounted(() => {
         </div>
       </aside>
       <div>
-        <button v-if="fromReview" type="button" class="review-pill review-back" @click="back">{{ t(backLabel) }}</button>
         <div
           v-if="detailLoading"
           class="detail-skeleton"
@@ -287,7 +281,6 @@ onUnmounted(() => {
           </div>
         </div>
         <div v-else-if="detailError" class="error" role="alert">
-          <button v-if="!fromReview" class="text-button" @click="back">{{ t(backLabel) }}</button>
           <p>{{ t(detailError) }}</p>
           <button class="secondary" @click="retry">{{ t("Try again") }}</button>
         </div>

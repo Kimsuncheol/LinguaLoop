@@ -2,8 +2,6 @@
 import { appearance, setAppearance } from '../services/appearance';
 import { t } from '../services/appLanguage';
 
-defineEmits<{ back: [] }>();
-
 const options = [
   { value: 'system', label: 'System', description: 'Use your device appearance.' },
   { value: 'light', label: 'Light', description: 'Always use the light theme.' },
@@ -13,7 +11,6 @@ const options = [
 
 <template>
   <section class="view settings-view" :aria-label="t('Appearance')">
-    <button type="button" class="text-button" @click="$emit('back')">{{ t('← Back') }}</button>
     <h1 tabindex="-1">{{ t('Appearance') }}</h1>
     <fieldset class="language-options">
       <legend class="sr-only">{{ t('Appearance') }}</legend>

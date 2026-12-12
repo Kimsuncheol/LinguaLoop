@@ -149,8 +149,7 @@ No upstream provenance, credentials or arbitrary image hosts are exposed.
 ## System Back navigation
 
 The dashboard is the root of the app's browser history. Opening an expression list or lesson
-adds a view entry; system Back, browser Back/Forward, and the on-screen
-Back buttons restore the previous view. Section chips and retries do not add Back steps. The logo returns to the existing
+adds a view entry; system Back and browser Back/Forward restore the previous view. Section chips and retries do not add Back steps. The logo returns to the existing
 dashboard entry instead of adding another root page.
 
 Navigation entries store only language, lesson IDs, view type and scroll position,

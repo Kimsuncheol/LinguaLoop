@@ -48,7 +48,6 @@ function readGuestPanel(): PanelView | null {
 const guestPanel = ref(readGuestPanel());
 function guestDepth() { return window.history.state?.lingualoopGuestDepth || 1; }
 let guestScroll = 0;
-function closeGuestPanel() { window.history.back(); }
 function syncGuestPanel() {
   const previous = guestPanel.value;
   guestPanel.value = readGuestPanel();
@@ -215,8 +214,8 @@ async function signOut() {
     </header>
     <main class="app-container app-content" :class="{ 'settings-content': activeTab === 'Settings' }">
       <ReleaseSnackbar />
-      <AppLanguage v-if="guestPanel === 'app-language'" @back="closeGuestPanel" />
-      <AppearanceView v-else-if="guestPanel === 'appearance'" @back="closeGuestPanel" />
+      <AppLanguage v-if="guestPanel === 'app-language'" />
+      <AppearanceView v-else-if="guestPanel === 'appearance'" />
       <SettingsView v-else-if="guestPanel === 'settings'" @open="openPanel" />
       <ReviewView v-else-if="guestPanel === 'review'" signed-out @library="goHome" />
       <LoadingSkeleton v-else-if="loading" library :label="t('Loading your session')" />

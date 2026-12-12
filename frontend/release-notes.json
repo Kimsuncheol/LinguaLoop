@@ -1,4 +1,4 @@
 {
-  "message": "Updated the Review empty-state Browse library button with a cleaner modern style.",
-  "messageKo": "복습 빈 화면의 라이브러리 둘러보기 버튼 디자인을 현대적으로 다듬었습니다."
+  "message": "Removed on-screen Back buttons across views in favor of system Back and bottom navigation.",
+  "messageKo": "화면 내 뒤로 가기 버튼을 제거해 기기 뒤로 가기와 하단 메뉴 중심으로 간결하게 정리했습니다."
 }
