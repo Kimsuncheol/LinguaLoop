@@ -42,6 +42,8 @@ const korean: Record<string, string> = {
   'Revisit expressions you saved while studying.': '학습하면서 저장한 표현을 다시 살펴보세요.',
   'Loading your review list': '복습 목록을 불러오는 중',
   'Filter by language': '언어별 필터',
+  'Studied': '학습 완료',
+  'Unable to save study progress.': '학습 진행 상황을 저장하지 못했습니다.',
   'Saved expressions': '저장한 표현',
   '{count} saved': '{count}개 저장됨',
   'Remove {expression} from review': '복습 목록에서 {expression} 삭제',

@@ -329,3 +329,30 @@ for (const width of [390, 1200]) {
     }
   });
 }
+
+test("reaching the end marks an expression studied and restores it on reload", async ({ page }) => {
+  let studied = false;
+  let writes = 0;
+  await fixture(page, undefined, undefined, {
+    explanation: Array.from({ length: 35 }, (_, i) => `This is a long explanation for the reader, paragraph ${i}.`).join("\n\n"),
+  });
+  // Register after the general lesson fixture, then reload the current detail.
+  await page.route("**/api/lessons/en/formatted/study-progress", route => {
+    if (route.request().method() === "PUT") {
+      expect(route.request().headers()["x-requested-with"]).toBe("LinguaLoop");
+      writes += 1;
+      studied = true;
+    }
+    return route.fulfill({ json: { studied } });
+  });
+  await page.reload();
+  const status = page.locator(".study-progress [role=status]");
+  await expect(status).toBeEmpty();
+  expect(writes).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(status).toHaveText("Studied");
+  expect(writes).toBe(1);
+  await page.reload();
+  await expect(status).toHaveText("Studied");
+  expect(writes).toBe(1);
+});

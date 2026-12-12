@@ -1,4 +1,4 @@
 {
-  "message": "Removed on-screen Back buttons across views in favor of system Back and bottom navigation.",
-  "messageKo": "화면 내 뒤로 가기 버튼을 제거해 기기 뒤로 가기와 하단 메뉴 중심으로 간결하게 정리했습니다."
+  "message": "Expressions are now marked as studied automatically when you reach the end.",
+  "messageKo": "표현 상세 화면의 끝에 도달하면 자동으로 학습 완료로 표시됩니다."
 }

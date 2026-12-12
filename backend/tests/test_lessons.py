@@ -582,3 +582,24 @@ def test_review_uses_session_account_for_reads_and_writes(monkeypatch):
     saved.assert_called_with("kakao:1", "en", "lesson", True)
     assert api.delete(path, headers=headers).json == {"saved": False}
     saved.assert_called_with("kakao:1", "en", "lesson", False)
+
+
+def test_study_progress_is_session_scoped_and_requires_csrf(monkeypatch):
+    progress = Mock(side_effect=[False, True, True])
+    monkeypatch.setattr(lesson_routes, "study_status", progress)
+    api = client()
+    path = "/api/lessons/ja/lesson/study-progress?user_id=google:other"
+    headers = {"X-Requested-With": "LinguaLoop"}
+
+    assert api.get(path).status_code == 401
+    assert api.put(path, headers=headers).status_code == 401
+    sign_in(api)
+    assert api.put(path).status_code == 403
+    assert api.get("/api/lessons/fr/lesson/study-progress").status_code == 400
+    assert api.get(path).json == {"studied": False}
+    progress.assert_called_with("kakao:1", "ja", "lesson", False)
+    assert api.put(path, json={"user_id": "google:other"}, headers=headers).json == {"studied": True}
+    progress.assert_called_with("kakao:1", "ja", "lesson", True)
+    response = api.get(path)
+    assert response.json == {"studied": True}
+    assert response.headers["Cache-Control"] == "no-store"

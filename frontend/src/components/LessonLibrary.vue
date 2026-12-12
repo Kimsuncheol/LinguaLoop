@@ -286,6 +286,7 @@ onUnmounted(() => {
         </div>
         <LessonReader
           v-else-if="selected"
+          :key="reviewKey(selected)"
           :lesson="selected"
           :from-review="fromReview"
         >
