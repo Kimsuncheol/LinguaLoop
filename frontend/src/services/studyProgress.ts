@@ -3,6 +3,7 @@ import type { Lesson } from "./lessons";
 
 export function useStudyProgress(lesson: Lesson, end: Ref<HTMLElement | null>) {
   const studied = ref(false);
+  const newlyStudied = ref(false);
   const failed = ref(false);
   let reachedEnd = false;
   let saving = false;
@@ -27,6 +28,7 @@ export function useStudyProgress(lesson: Lesson, end: Ref<HTMLElement | null>) {
     failed.value = false;
     try {
       studied.value = await request("PUT");
+      newlyStudied.value = studied.value;
       failed.value = !studied.value;
     } catch {
       failed.value = !studied.value;
@@ -58,5 +60,5 @@ export function useStudyProgress(lesson: Lesson, end: Ref<HTMLElement | null>) {
     });
   }, { flush: "post" });
 
-  return { studied, failed, markStudied };
+  return { newlyStudied, failed, markStudied };
 }

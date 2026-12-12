@@ -1064,8 +1064,10 @@ h2 {
   margin-block: 0.625rem;
 }
 
+.study-snackbar {
+  bottom: calc(16px + var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + var(--release-clearance, 0px));
+}
 .study-progress {
-  min-height: 1.5rem;
   color: var(--muted);
   font-size: 0.875rem;
 }

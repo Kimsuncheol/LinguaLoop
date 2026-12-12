@@ -4,6 +4,7 @@ import hashlib
 import re
 import textwrap
 
+from .cloud_speech import synthesize
 from .lesson_catalog import read_connection
 
 HANGUL = re.compile(r"[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff\uffa0-\uffdc]")
@@ -170,3 +171,22 @@ def read_audio(language, texts):
     if all(key in clips for key in keys):
         # LAME emits consecutive MPEG audio frames with identical encoding settings.
         return b"".join(clips[key] for key in keys)
+
+
+    # Keep each fallback MP3 in one format, including multi-turn examples.
+    content = "\n".join(texts)
+    fallback_key = hashlib.sha256(f"cloud-standard-v1:{language}:{content}".encode()).hexdigest()
+    with read_connection() as connection:
+        stored = connection.execute(
+            "SELECT mp3 FROM lesson_audio WHERE clip_key = %s", (fallback_key,),
+        ).fetchone()
+    if stored:
+        return stored[0]
+
+    audio = synthesize(language, texts)
+    with read_connection() as connection:
+        connection.execute(
+            "INSERT INTO lesson_audio (clip_key, mp3) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+            (fallback_key, audio),
+        )
+    return audio

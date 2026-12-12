@@ -329,7 +329,7 @@ for (const width of [390, 1200]) {
   });
 }
 
-test("reaching the end marks an expression studied and restores it on reload", async ({ page }) => {
+test("reaching the end shows a three-second Studied snackbar once", async ({ page }) => {
   let studied = false;
   let writes = 0;
   await fixture(page, undefined, undefined, {
@@ -345,13 +345,21 @@ test("reaching the end marks an expression studied and restores it on reload", a
     return route.fulfill({ json: { studied } });
   });
   await page.reload();
-  const status = page.locator(".study-progress [role=status]");
+  const status = page.locator(".study-announcement");
+  await page.clock.install();
   await expect(status).toBeEmpty();
   expect(writes).toBe(0);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(status).toHaveText("Studied");
+  await expect(status.locator(".study-snackbar")).toHaveCSS("position", "fixed");
   expect(writes).toBe(1);
+  await page.clock.fastForward(3000);
+  await expect(status).toBeEmpty();
+  const restored = page.waitForResponse(response =>
+    response.url().endsWith("/study-progress") && response.request().method() === "GET",
+  );
   await page.reload();
-  await expect(status).toHaveText("Studied");
+  await restored;
+  await expect(status).toBeEmpty();
   expect(writes).toBe(1);
 });

@@ -11,7 +11,14 @@ import { shareOrCopy } from "../services/share";
 import { languageName, type Lesson } from "../services/lessons";
 const props = defineProps<{ lesson: Lesson; fromReview?: boolean }>();
 const studyEnd = ref<HTMLElement | null>(null);
-const { studied, failed: studyFailed, markStudied } = useStudyProgress(props.lesson, studyEnd);
+const { newlyStudied, failed: studyFailed, markStudied } = useStudyProgress(props.lesson, studyEnd);
+const showStudied = ref(false);
+watch(newlyStudied, (completed, _, onCleanup) => {
+  if (!completed) return;
+  showStudied.value = true;
+  const timer = window.setTimeout(() => { showStudied.value = false; }, 3000);
+  onCleanup(() => window.clearTimeout(timer));
+}, { flush: "post" });
 const { active, failed, play } = useLessonAudio(() => props.lesson);
 const japaneseExamples = computed(() => ({
   intro: "",
@@ -325,9 +332,12 @@ function navigate(event: KeyboardEvent) {
         ? "Extracted from a lesson image with incomplete or uncertain text. If something looks off, compare the original."
         : "Extracted from a lesson image. If something looks off, compare the original.") }}
     </p>
-    <div class="study-progress">
-      <span role="status">{{ studied ? t("Studied") : studyFailed ? t("Unable to save study progress.") : "" }}</span>
-      <button v-if="studyFailed" type="button" class="secondary" @click="markStudied">{{ t("Try again") }}</button>
+    <div v-if="studyFailed" class="study-progress">
+      <span role="status">{{ t("Unable to save study progress.") }}</span>
+      <button type="button" class="secondary" @click="markStudied">{{ t("Try again") }}</button>
+    </div>
+    <div class="study-announcement" role="status">
+      <span v-if="showStudied" class="release-snackbar study-snackbar">{{ t("Studied") }}</span>
     </div>
     <div ref="studyEnd" class="study-end" aria-hidden="true"></div>
   </article>

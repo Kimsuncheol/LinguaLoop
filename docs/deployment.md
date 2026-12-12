@@ -151,6 +151,14 @@ catalog. Rerun the import job to refresh both lists and lesson details.
 
 ### Generate lesson audio
 
+The playback API serves stored Kokoro clips first. For a cache miss, it uses
+Cloud Text-to-Speech standard voices with the Cloud Run runtime identity and
+stores the resulting MP3 in PostgreSQL. Enable `texttospeech.googleapis.com`
+in the production project. Local playback of uncached clips uses Application
+Default Credentials with access to that API. Only original-language text
+from the stored lesson is sent for synthesis.
+
+
 Run `init-postgres` before the first audio release. After importing or editing
 lessons, run `flask --app app:create_app generate-lesson-audio` from the
 backend directory in a Python 3.12 environment with both `requirements.txt`

@@ -603,3 +603,31 @@ def test_study_progress_is_session_scoped_and_requires_csrf(monkeypatch):
     response = api.get(path)
     assert response.json == {"studied": True}
     assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_uncached_lesson_audio_is_synthesized_and_reused(monkeypatch):
+    from contextlib import nullcontext
+    from app.services import lesson_audio
+
+    connection = Mock()
+    connection.execute.return_value.fetchall.return_value = []
+    connection.execute.return_value.fetchone.side_effect = [None, (b"generated",)]
+    monkeypatch.setattr(lesson_audio, "read_connection", lambda: nullcontext(connection))
+    synthesize = Mock(return_value=b"generated")
+    monkeypatch.setattr(lesson_audio, "synthesize", synthesize)
+    monkeypatch.setattr(lesson_routes, "detail", Mock(return_value={
+        "expression": "Ride out the storm.", "date": "2019-01-01",
+    }))
+    api = client()
+    sign_in(api)
+    path = "/api/lessons/en/old/audio/expression"
+
+    first = api.get(path)
+    assert first.status_code == 200
+    assert first.mimetype == "audio/mpeg"
+    assert first.data == b"generated"
+    cache_insert = connection.execute.call_args
+    assert "ON CONFLICT DO NOTHING" in cache_insert.args[0]
+    assert cache_insert.args[1][1] == b"generated"
+    assert api.get(path).data == first.data
+    synthesize.assert_called_once_with("en", ["Ride out the storm."])
