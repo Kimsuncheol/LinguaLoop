@@ -529,7 +529,7 @@ def test_audio_only_uses_source_language_text(monkeypatch, language, expression,
         assert [message["speaker"] for message in content["messages"]] == ["A", "B", "A"]
 
     for clip, texts in [
-        ("expression", [expression]),
+        ("expression", [expression.removesuffix(".")]),
         ("vocabulary-0", [expression]),
         ("glossary-1", ["run out"]),
         ("example", [example, "Second turn."]),
@@ -630,4 +630,21 @@ def test_uncached_lesson_audio_is_synthesized_and_reused(monkeypatch):
     assert "ON CONFLICT DO NOTHING" in cache_insert.args[0]
     assert cache_insert.args[1][1] == b"generated"
     assert api.get(path).data == first.data
-    synthesize.assert_called_once_with("en", ["Ride out the storm."])
+    synthesize.assert_called_once_with("en", ["Ride out the storm"])
+
+
+def test_expression_audio_speaks_only_words_and_uses_the_same_text_for_generation():
+    from app.services.lesson_audio import audio_texts, generation_texts
+
+    lesson = {
+        "language": "en",
+        "expression": "★ [Don’t panic!] / Stay calm…",
+        "expressions": [{"text": "「彻底」〜", "examples": []}, {"text": "✨ ~ /"}],
+        "vocabulary": [{"text": "R&D"}],
+    }
+
+    assert audio_texts(lesson, "expression") == ["Don’t panic Stay calm"]
+    assert audio_texts(lesson, "expression-0") == ["彻底"]
+    assert audio_texts(lesson, "expression-1") == []
+    assert list(generation_texts(lesson)) == ["Don’t panic Stay calm", "彻底", "R&D"]
+    assert audio_texts(lesson, "vocabulary-0") == ["R&D"]

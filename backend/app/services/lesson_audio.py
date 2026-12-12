@@ -3,6 +3,7 @@
 import hashlib
 import re
 import textwrap
+import unicodedata
 
 from .cloud_speech import synthesize
 from .lesson_catalog import read_connection
@@ -25,6 +26,24 @@ def spoken_parts(text):
     if not any(char.isalpha() for char in original):
         return []
     return textwrap.wrap(" ".join(original.split()), width=240, break_on_hyphens=False)
+
+
+def expression_spoken_parts(text):
+    if not isinstance(text, str):
+        return []
+    characters = []
+    for index, char in enumerate(text):
+        contraction = (
+            char in "'’"
+            and 0 < index < len(text) - 1
+            and text[index - 1].isalpha()
+            and text[index + 1].isalpha()
+        )
+        if contraction or char.isspace() or unicodedata.category(char)[0] in "LMN":
+            characters.append(char)
+        else:
+            characters.append(" ")
+    return spoken_parts("".join(characters))
 
 
 def parse_dialogue(text):
@@ -129,11 +148,11 @@ def glossary_entries(words):
 
 def audio_texts(lesson, clip):
     if clip == "expression":
-        return spoken_parts(lesson.get("expression"))
+        return expression_spoken_parts(lesson.get("expression"))
     if clip.startswith("expression-"):
         expressions = lesson.get("expressions", [])
         index = int(clip.removeprefix("expression-"))
-        return spoken_parts(expressions[index].get("text")) if index < len(expressions) else []
+        return expression_spoken_parts(expressions[index].get("text")) if index < len(expressions) else []
     if clip.startswith(("vocabulary-", "glossary-")):
         kind, index = clip.split("-")
         entries = lesson.get("vocabulary", []) if kind == "vocabulary" else glossary_entries(lesson.get("words"))
@@ -151,7 +170,7 @@ def generation_texts(lesson):
     return dict.fromkeys([
         *audio_texts(lesson, "expression"),
         *example_texts(example_content(lesson)),
-        *(text for item in lesson.get("expressions", []) for text in spoken_parts(item.get("text"))),
+        *(text for item in lesson.get("expressions", []) for text in expression_spoken_parts(item.get("text"))),
         *(text for item in lesson.get("vocabulary", []) for text in spoken_parts(item.get("text"))),
         *(text for item in glossary_entries(lesson.get("words")) for text in spoken_parts(item["text"])),
     ])
