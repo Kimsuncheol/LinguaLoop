@@ -24,13 +24,23 @@ def study_status(account_id, language, article_id, complete=False):
             raise LessonNotFound()
         user_id, lesson_id, studied = row
         if complete and not studied:
-            connection.execute(
+            completed = connection.execute(
                 """
                 INSERT INTO lesson_progress (user_id, lesson_id, completed_at)
                 VALUES (%s, %s, now())
                 ON CONFLICT (user_id, lesson_id) DO UPDATE SET completed_at = EXCLUDED.completed_at
                 WHERE lesson_progress.completed_at IS NULL
+                RETURNING lesson_id
                 """,
                 (user_id, lesson_id),
-            )
+            ).fetchone()
+            if completed:
+                connection.execute(
+                    """
+                    INSERT INTO review_expressions (user_id, source, external_id)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT DO NOTHING
+                    """,
+                    (user_id, language, article_id),
+                )
         return studied or complete

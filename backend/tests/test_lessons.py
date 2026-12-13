@@ -648,3 +648,25 @@ def test_expression_audio_speaks_only_words_and_uses_the_same_text_for_generatio
     assert audio_texts(lesson, "expression-1") == []
     assert list(generation_texts(lesson)) == ["Don’t panic Stay calm", "彻底", "R&D"]
     assert audio_texts(lesson, "vocabulary-0") == ["R&D"]
+
+
+@pytest.mark.parametrize("already_studied", [False, True])
+def test_first_study_completion_saves_to_review(monkeypatch, already_studied):
+    from contextlib import nullcontext
+    from app.services import study_progress
+
+    connection = Mock()
+    connection.execute.return_value.fetchone.side_effect = [
+        ("account", "lesson", already_studied), ("lesson",),
+    ]
+    monkeypatch.setattr(study_progress, "read_connection", lambda: nullcontext(connection))
+
+    assert study_progress.study_status("kakao:1", "en", "article", complete=True)
+    writes = [call.args for call in connection.execute.call_args_list if "INSERT" in call.args[0]]
+    if already_studied:
+        assert writes == []
+    else:
+        assert len(writes) == 2
+        assert "INSERT INTO lesson_progress" in writes[0][0]
+        assert "INSERT INTO review_expressions" in writes[1][0]
+        assert writes[1][1] == ("account", "en", "article")
