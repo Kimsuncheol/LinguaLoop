@@ -23,6 +23,7 @@ def study_status(account_id, language, article_id, complete=False):
                 raise LessonsUnavailable()
             raise LessonNotFound()
         user_id, lesson_id, studied = row
+        completed = added = False
         if complete and not studied:
             completed = connection.execute(
                 """
@@ -30,17 +31,16 @@ def study_status(account_id, language, article_id, complete=False):
                 VALUES (%s, %s, now())
                 ON CONFLICT (user_id, lesson_id) DO UPDATE SET completed_at = EXCLUDED.completed_at
                 WHERE lesson_progress.completed_at IS NULL
-                RETURNING lesson_id
                 """,
                 (user_id, lesson_id),
-            ).fetchone()
-            if completed:
-                connection.execute(
-                    """
-                    INSERT INTO review_expressions (user_id, source, external_id)
-                    VALUES (%s, %s, %s)
-                    ON CONFLICT DO NOTHING
-                    """,
-                    (user_id, language, article_id),
-                )
-        return studied or complete
+            ).rowcount == 1
+        if complete:
+            added = connection.execute(
+                """
+                INSERT INTO review_expressions (user_id, source, external_id)
+                VALUES (%s, %s, %s)
+                ON CONFLICT DO NOTHING
+                """,
+                (user_id, language, article_id),
+            ).rowcount == 1
+        return {"studied": studied or complete, **({"showStudied": completed or added} if complete else {})}

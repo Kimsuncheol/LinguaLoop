@@ -1,4 +1,4 @@
 {
-  "message": "Expressions are automatically saved to Review when you finish studying them.",
-  "messageKo": "표현 학습을 완료하면 복습 목록에 자동으로 저장됩니다."
+  "message": "Finish an expression again to restore it to Review after removing it.",
+  "messageKo": "복습 목록에서 삭제한 표현을 다시 학습하면 복습 목록에 다시 추가됩니다."
 }

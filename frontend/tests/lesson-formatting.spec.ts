@@ -329,20 +329,20 @@ for (const width of [390, 1200]) {
   });
 }
 
-test("reaching the end shows a three-second Studied snackbar once", async ({ page }) => {
-  let studied = false;
+test("reaching the end shows Studied again after removal from Review", async ({ page }) => {
+  let savedForReview = false;
   let writes = 0;
   await fixture(page, undefined, undefined, {
     explanation: Array.from({ length: 35 }, (_, i) => `This is a long explanation for the reader, paragraph ${i}.`).join("\n\n"),
   });
   // Register after the general lesson fixture, then reload the current detail.
   await page.route("**/api/lessons/en/formatted/study-progress", route => {
-    if (route.request().method() === "PUT") {
-      expect(route.request().headers()["x-requested-with"]).toBe("LinguaLoop");
-      writes += 1;
-      studied = true;
-    }
-    return route.fulfill({ json: { studied } });
+    expect(route.request().method()).toBe("PUT");
+    expect(route.request().headers()["x-requested-with"]).toBe("LinguaLoop");
+    writes += 1;
+    const showStudied = !savedForReview;
+    savedForReview = true;
+    return route.fulfill({ json: { studied: true, showStudied } });
   });
   await page.reload();
   const status = page.locator(".study-announcement");
@@ -355,11 +355,16 @@ test("reaching the end shows a three-second Studied snackbar once", async ({ pag
   expect(writes).toBe(1);
   await page.clock.fastForward(3000);
   await expect(status).toBeEmpty();
-  const restored = page.waitForResponse(response =>
-    response.url().endsWith("/study-progress") && response.request().method() === "GET",
-  );
   await page.reload();
-  await restored;
+  await expect(page.locator(".study-end")).toBeAttached();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => writes).toBe(2);
   await expect(status).toBeEmpty();
-  expect(writes).toBe(1);
+
+  savedForReview = false;
+  await page.reload();
+  await expect(page.locator(".study-end")).toBeAttached();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(status).toHaveText("Studied");
+  expect(writes).toBe(3);
 });

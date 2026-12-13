@@ -114,4 +114,4 @@ def lesson_study_progress(language, article_id):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", article_id):
         return jsonify(error="invalid_lesson_id"), 400
     complete = request.method == "PUT"
-    return unavailable(lambda: {"studied": study_status(user["id"], language, article_id, complete)})
+    return unavailable(lambda: study_status(user["id"], language, article_id, complete))

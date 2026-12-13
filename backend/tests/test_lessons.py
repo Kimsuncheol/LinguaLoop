@@ -585,7 +585,7 @@ def test_review_uses_session_account_for_reads_and_writes(monkeypatch):
 
 
 def test_study_progress_is_session_scoped_and_requires_csrf(monkeypatch):
-    progress = Mock(side_effect=[False, True, True])
+    progress = Mock(side_effect=[{"studied": False}, {"studied": True, "showStudied": True}, {"studied": True}])
     monkeypatch.setattr(lesson_routes, "study_status", progress)
     api = client()
     path = "/api/lessons/ja/lesson/study-progress?user_id=google:other"
@@ -598,7 +598,7 @@ def test_study_progress_is_session_scoped_and_requires_csrf(monkeypatch):
     assert api.get("/api/lessons/fr/lesson/study-progress").status_code == 400
     assert api.get(path).json == {"studied": False}
     progress.assert_called_with("kakao:1", "ja", "lesson", False)
-    assert api.put(path, json={"user_id": "google:other"}, headers=headers).json == {"studied": True}
+    assert api.put(path, json={"user_id": "google:other"}, headers=headers).json == {"studied": True, "showStudied": True}
     progress.assert_called_with("kakao:1", "ja", "lesson", True)
     response = api.get(path)
     assert response.json == {"studied": True}
@@ -651,7 +651,7 @@ def test_expression_audio_speaks_only_words_and_uses_the_same_text_for_generatio
 
 
 @pytest.mark.parametrize("already_studied", [False, True])
-def test_first_study_completion_saves_to_review(monkeypatch, already_studied):
+def test_study_completion_adds_missing_review_entry(monkeypatch, already_studied):
     from contextlib import nullcontext
     from app.services import study_progress
 
@@ -661,12 +661,11 @@ def test_first_study_completion_saves_to_review(monkeypatch, already_studied):
     ]
     monkeypatch.setattr(study_progress, "read_connection", lambda: nullcontext(connection))
 
-    assert study_progress.study_status("kakao:1", "en", "article", complete=True)
+    connection.execute.return_value.rowcount = 1
+    assert study_progress.study_status("kakao:1", "en", "article", complete=True) == {
+        "studied": True, "showStudied": True,
+    }
     writes = [call.args for call in connection.execute.call_args_list if "INSERT" in call.args[0]]
-    if already_studied:
-        assert writes == []
-    else:
-        assert len(writes) == 2
-        assert "INSERT INTO lesson_progress" in writes[0][0]
-        assert "INSERT INTO review_expressions" in writes[1][0]
-        assert writes[1][1] == ("account", "en", "article")
+    assert len(writes) == (1 if already_studied else 2)
+    assert "INSERT INTO review_expressions" in writes[-1][0]
+    assert writes[-1][1] == ("account", "en", "article")
