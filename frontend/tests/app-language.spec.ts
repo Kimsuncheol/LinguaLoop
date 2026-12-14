@@ -249,6 +249,14 @@ test('open an expression from a filtered Review row without trailing controls', 
   await expect(page.getByRole('button', { name: /Saved? for review/ })).toHaveCount(0);
   const reviewTab = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Review' });
   await reviewTab.click();
+  const filters = page.getByRole('group', { name: 'Filter by language' });
+  await expect(filters.getByRole('button')).toHaveText(['English', 'Chinese', 'Japanese']);
+  await filters.getByRole('button', { name: 'Chinese' }).click();
+  await expect(page.getByText('No saved expressions in Chinese.')).toBeVisible();
+  await filters.getByRole('button', { name: 'Chinese' }).click();
+  await expect(page.locator('.review-open')).toHaveCount(2);
+  await expect(page.getByText('Saved expressions', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('2 saved', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Japanese', exact: true }).click();
   await expect(page.getByText('Look it up.')).toHaveCount(0);
   await page.getByRole('button', { name: '歯磨き粉を絞り出す Japanese' }).click();

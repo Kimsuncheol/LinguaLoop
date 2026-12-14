@@ -934,19 +934,10 @@ h2 {
   background: var(--feature-bg);
   color: var(--on-feature);
 }
-.review-list-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-.review-list-heading h2,
 .review-empty-card h2 {
   margin: 0;
   font-size: 1.125rem;
 }
-.review-list-heading span,
 .review-open small {
   font-size: 0.8125rem;
 }

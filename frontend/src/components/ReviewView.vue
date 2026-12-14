@@ -12,13 +12,9 @@ const props = withDefaults(defineProps<{
 }>(), { items: () => [] });
 const filter = defineModel<Language | "all">("filter", { default: "all" });
 defineEmits<{ library: []; retry: []; open: [item: SavedExpression] }>();
-const languages = computed(() => (["en", "ja", "zh"] as const).filter(
-  language => props.items.some(item => item.language === language),
-));
-const activeFilter = computed(() => languages.value.length > 1 && filter.value !== "all" &&
-  languages.value.includes(filter.value) ? filter.value : "all");
+const languages = ["en", "zh", "ja"] as const;
 const visibleItems = computed(() => props.items.filter(
-  item => activeFilter.value === "all" || item.language === activeFilter.value,
+  item => filter.value === "all" || item.language === filter.value,
 ));
 </script>
 
@@ -26,6 +22,14 @@ const visibleItems = computed(() => props.items.filter(
   <section class="view review-view">
     <h1 tabindex="-1">{{ t('Review') }}</h1>
     <p v-if="items.length" class="muted review-intro">{{ t('Revisit expressions you saved while studying.') }}</p>
+
+    <div class="review-filters" role="group" :aria-label="t('Filter by language')">
+      <button
+        v-for="option in languages" :key="option" type="button"
+        class="review-pill" :aria-pressed="filter === option"
+        @click="filter = filter === option ? 'all' : option"
+      >{{ languageName(option) }}</button>
+    </div>
 
     <div v-if="loading && !items.length" class="review-items" role="status">
       <span class="sr-only">{{ t('Loading your review list') }}</span>
@@ -40,29 +44,17 @@ const visibleItems = computed(() => props.items.filter(
       <button class="secondary" type="button" :disabled="loading" @click="$emit('retry')">{{ t('Try again') }}</button>
     </div>
 
-    <template v-if="items.length">
-      <div v-if="languages.length > 1" class="review-filters" role="group" :aria-label="t('Filter by language')">
-        <button
-          v-for="option in (['all', ...languages] as const)" :key="option" type="button"
-          class="review-pill" :aria-pressed="activeFilter === option" @click="filter = option"
-        >{{ option === 'all' ? t('All') : languageName(option) }}</button>
-      </div>
-      <div class="review-list-heading">
-        <h2>{{ t('Saved expressions') }}</h2>
-        <span class="muted">{{ t('{count} saved', { count: String(visibleItems.length) }) }}</span>
-      </div>
-      <ul class="review-items">
-        <li v-for="item in visibleItems" :key="reviewKey(item)" class="review-row">
-          <button class="review-open" type="button" @click="$emit('open', item)">
-            <strong :lang="item.language">{{ item.expression || t('Lesson') }}</strong>
-            <small class="muted">{{ languageName(item.language) }}</small>
-          </button>
-        </li>
-      </ul>
-    </template>
+    <ul v-if="visibleItems.length" class="review-items">
+      <li v-for="item in visibleItems" :key="reviewKey(item)" class="review-row">
+        <button class="review-open" type="button" @click="$emit('open', item)">
+          <strong :lang="item.language">{{ item.expression || t('Lesson') }}</strong>
+          <small class="muted">{{ languageName(item.language) }}</small>
+        </button>
+      </li>
+    </ul>
 
     <div v-else-if="!loading && !error" class="review-empty-card">
-      <h2>{{ t('Nothing saved yet') }}</h2>
+      <h2>{{ items.length && filter !== 'all' ? t('No saved expressions in {language}.', { language: languageName(filter) }) : t('Nothing saved yet') }}</h2>
       <p v-if="signedOut" class="muted">{{ t('Sign in to see your review list.') }}</p>
       <button class="primary review-empty-cta" type="button" @click="$emit('library')">
         <svg class="review-empty-cta-icon" viewBox="0 0 24 24" aria-hidden="true">

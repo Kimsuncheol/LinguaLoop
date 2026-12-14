@@ -1,4 +1,4 @@
 {
-  "message": "Review cards now show just the expression and its language. Tap a card to open the lesson.",
-  "messageKo": "복습 카드에 표현과 언어만 표시됩니다. 카드를 누르면 레슨이 열립니다."
+  "message": "Filter Review by English, Chinese, or Japanese. Tap the selected language again to see all expressions.",
+  "messageKo": "복습 목록을 영어, 중국어, 일본어로 필터링할 수 있습니다. 선택한 언어를 다시 누르면 전체 표현이 표시됩니다."
 }
