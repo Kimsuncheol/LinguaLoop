@@ -188,6 +188,7 @@ onUnmounted(() => {
     :loading="reviewLoading"
     :error="reviewError"
     @library="home"
+    @browse="openExpressions"
     @retry="refreshReview"
     @open="open"
   />

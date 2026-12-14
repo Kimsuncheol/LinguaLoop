@@ -11,8 +11,15 @@ const props = withDefaults(defineProps<{
   signedOut?: boolean;
 }>(), { items: () => [] });
 const filter = defineModel<Language | "all">("filter", { default: "all" });
-defineEmits<{ library: []; retry: []; open: [item: SavedExpression] }>();
+const emit = defineEmits<{ library: []; browse: [language: Language]; retry: []; open: [item: SavedExpression] }>();
 const languages = ["en", "zh", "ja"] as const;
+const selectedLanguage = computed(() =>
+  filter.value === "all" || props.signedOut ? "" : languageName(filter.value),
+);
+function browseLibrary() {
+  if (filter.value !== "all" && !props.signedOut) emit("browse", filter.value);
+  else emit("library");
+}
 const visibleItems = computed(() => props.items.filter(
   item => filter.value === "all" || item.language === filter.value,
 ));
@@ -21,7 +28,6 @@ const visibleItems = computed(() => props.items.filter(
 <template>
   <section class="view review-view">
     <h1 tabindex="-1">{{ t('Review') }}</h1>
-    <p v-if="items.length" class="muted review-intro">{{ t('Revisit expressions you saved while studying.') }}</p>
 
     <div class="review-filters" role="group" :aria-label="t('Filter by language')">
       <button
@@ -54,14 +60,16 @@ const visibleItems = computed(() => props.items.filter(
     </ul>
 
     <div v-else-if="!loading && !error" class="review-empty-card">
-      <h2>{{ items.length && filter !== 'all' ? t('No saved expressions in {language}.', { language: languageName(filter) }) : t('Nothing saved yet') }}</h2>
+      <h2>{{ selectedLanguage ? t('No {language} expressions yet', { language: selectedLanguage }) : t('Nothing saved yet') }}</h2>
       <p v-if="signedOut" class="muted">{{ t('Sign in to see your review list.') }}</p>
-      <button class="primary review-empty-cta" type="button" @click="$emit('library')">
+      <p v-else-if="selectedLanguage" class="muted">{{ t('Reach the end of any {language} lesson to add it here automatically.', { language: selectedLanguage }) }}</p>
+      <p v-else class="muted">{{ t('Reach the end of a lesson to add it here automatically.') }}</p>
+      <button class="primary review-empty-cta" type="button" @click="browseLibrary">
         <svg class="review-empty-cta-icon" viewBox="0 0 24 24" aria-hidden="true">
           <path v-if="signedOut" d="M15 4h5v16h-5M9 8l4 4-4 4M3 12h10" />
           <path v-else d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14" />
         </svg>
-        <span>{{ t(signedOut ? 'Back to sign in' : 'Browse library') }}</span>
+        <span>{{ selectedLanguage ? t('Browse {language} lessons', { language: selectedLanguage }) : t(signedOut ? 'Back to sign in' : 'Browse library') }}</span>
         <svg class="review-empty-cta-arrow" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 12h14m-6-6 6 6-6 6" />
         </svg>

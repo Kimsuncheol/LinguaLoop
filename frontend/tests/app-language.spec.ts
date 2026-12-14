@@ -252,7 +252,12 @@ test('open an expression from a filtered Review row without trailing controls', 
   const filters = page.getByRole('group', { name: 'Filter by language' });
   await expect(filters.getByRole('button')).toHaveText(['English', 'Chinese', 'Japanese']);
   await filters.getByRole('button', { name: 'Chinese' }).click();
-  await expect(page.getByText('No saved expressions in Chinese.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No Chinese expressions yet' })).toBeVisible();
+  await expect(page.getByText('Reach the end of any Chinese lesson to add it here automatically.')).toBeVisible();
+  await page.getByRole('button', { name: 'Browse Chinese lessons' }).click();
+  await expect(page.getByRole('heading', { name: 'Chinese expressions' })).toBeVisible();
+  await page.goBack();
+  await expect(filters.getByRole('button', { name: 'Chinese' })).toHaveAttribute('aria-pressed', 'true');
   await filters.getByRole('button', { name: 'Chinese' }).click();
   await expect(page.locator('.review-open')).toHaveCount(2);
   await expect(page.getByText('Saved expressions', { exact: true })).toHaveCount(0);

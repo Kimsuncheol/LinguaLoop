@@ -1,4 +1,4 @@
 {
-  "message": "Filter Review by English, Chinese, or Japanese. Tap the selected language again to see all expressions.",
-  "messageKo": "복습 목록을 영어, 중국어, 일본어로 필터링할 수 있습니다. 선택한 언어를 다시 누르면 전체 표현이 표시됩니다."
+  "message": "Open lessons directly from an empty Review language filter and see how to add your first expression.",
+  "messageKo": "선택한 언어의 복습 목록이 비어 있으면 첫 표현을 추가하는 방법을 확인하고 해당 언어의 레슨으로 바로 이동할 수 있습니다."
 }
