@@ -8,11 +8,10 @@ const props = withDefaults(defineProps<{
   items?: SavedExpression[];
   loading?: boolean;
   error?: string;
-  pending?: boolean;
   signedOut?: boolean;
 }>(), { items: () => [] });
 const filter = defineModel<Language | "all">("filter", { default: "all" });
-defineEmits<{ library: []; retry: []; open: [item: SavedExpression]; remove: [item: SavedExpression] }>();
+defineEmits<{ library: []; retry: []; open: [item: SavedExpression] }>();
 const languages = computed(() => (["en", "ja", "zh"] as const).filter(
   language => props.items.some(item => item.language === language),
 ));
@@ -38,7 +37,7 @@ const visibleItems = computed(() => props.items.filter(
 
     <div v-if="error" class="error" role="alert">
       <p>{{ t(error) }}</p>
-      <button class="secondary" type="button" :disabled="loading || pending" @click="$emit('retry')">{{ t('Try again') }}</button>
+      <button class="secondary" type="button" :disabled="loading" @click="$emit('retry')">{{ t('Try again') }}</button>
     </div>
 
     <template v-if="items.length">
@@ -55,16 +54,9 @@ const visibleItems = computed(() => props.items.filter(
       <ul class="review-items">
         <li v-for="item in visibleItems" :key="reviewKey(item)" class="review-row">
           <button class="review-open" type="button" @click="$emit('open', item)">
-            <span>
-              <strong :lang="item.language">{{ item.expression || t('Lesson') }}</strong>
-              <small class="muted">{{ languageName(item.language) }}</small>
-            </span>
-            <span class="muted" aria-hidden="true">›</span>
+            <strong :lang="item.language">{{ item.expression || t('Lesson') }}</strong>
+            <small class="muted">{{ languageName(item.language) }}</small>
           </button>
-          <button class="review-remove" type="button" :disabled="pending"
-            :aria-label="t('Remove {expression} from review', { expression: item.expression || t('Lesson') })"
-            @click="$emit('remove', item)"
-          >{{ t('Remove') }}</button>
         </li>
       </ul>
     </template>

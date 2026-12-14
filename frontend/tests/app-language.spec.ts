@@ -234,21 +234,14 @@ for (const signedIn of [false, true]) {
   });
 }
 
-test('open and remove an existing bookmark from filtered Review', async ({ page }) => {
+test('open an expression from a filtered Review row without trailing controls', async ({ page }) => {
   await fixture(page, true);
   await page.setViewportSize({ width: 390, height: 742 });
-  let items = [
+  const items = [
     { id: 'fixture', language: 'ja', expression: '歯磨き粉を絞り出す' },
     { id: 'fixture', language: 'en', expression: 'Look it up.' },
   ];
   await page.route('**/api/review', route => route.fulfill({ json: { items } }));
-  await page.route('**/api/review/ja/fixture', route => {
-    expect(route.request().method()).toBe('DELETE');
-    expect(route.request().headers()['x-requested-with']).toBe('LinguaLoop');
-    items = items.filter(item => item.language !== 'ja');
-    return route.fulfill({ json: { saved: false } });
-  });
-
   await page.goto('/');
   await page.getByRole('button', { name: 'Japanese', exact: true }).click();
   await page.locator('.lesson-card').click();
@@ -265,9 +258,8 @@ test('open and remove an existing bookmark from filtered Review', async ({ page 
   await expect(page.getByRole('button', { name: '← Back to Review' })).toHaveCount(0);
   await page.goBack();
   await expect(page.getByRole('button', { name: 'Japanese', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Remove 歯磨き粉を絞り出す from review' }).click();
-  await expect(page.getByText('Look it up.')).toBeVisible();
-  await page.reload();
-  await expect(page.getByText('Look it up.')).toBeVisible();
-  await expect(page.getByText('歯磨き粉を絞り出す')).toHaveCount(0);
+  const row = page.locator('.review-row');
+  await expect(row.getByRole('button')).toHaveCount(1);
+  await expect(row).not.toContainText('›');
+  await expect(row).not.toContainText('Remove');
 });

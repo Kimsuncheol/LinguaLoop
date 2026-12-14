@@ -11,7 +11,7 @@ import {
   newestLessonFirst,
 } from "../services/lessons";
 import { useLibraryNavigation, type LibraryView, type PanelView } from "../services/navigation";
-import { loadReview, removeReview, reviewKey, type SavedExpression } from "../services/review";
+import { loadReview, reviewKey, type SavedExpression } from "../services/review";
 import AppearanceView from "./AppearanceView.vue";
 import SettingsView from "./SettingsView.vue";
 import ReviewView from "./ReviewView.vue";
@@ -70,13 +70,10 @@ const reviewFilter = ref<Language | "all">("all");
 const reviewLoading = ref(false);
 const reviewLoaded = ref(false);
 const reviewError = ref("");
-const reviewUpdateError = ref("");
-const reviewPending = ref(false);
 let reviewRequest: Promise<void> | undefined;
 
 function refreshReview() {
   if (reviewRequest) return reviewRequest;
-  if (reviewPending.value) return;
   reviewLoading.value = true;
   reviewError.value = "";
   reviewRequest = loadReview()
@@ -90,21 +87,6 @@ function refreshReview() {
       reviewRequest = undefined;
     });
   return reviewRequest;
-}
-
-async function removeSaved(item: SavedExpression) {
-  if (reviewPending.value) return;
-  reviewPending.value = true;
-  reviewUpdateError.value = "";
-  try {
-    await reviewRequest;
-    await removeReview(item);
-    savedItems.value = savedItems.value.filter(old => reviewKey(old) !== reviewKey(item));
-  } catch (cause) {
-    reviewUpdateError.value = (cause as Error).message;
-  } finally {
-    reviewPending.value = false;
-  }
 }
 
 const detailCache = new Map<string, Lesson>();
@@ -127,7 +109,6 @@ async function restoreView(target: LibraryView) {
   detailLoading.value = false;
   error.value = "";
   detailError.value = "";
-  reviewUpdateError.value = "";
   selected.value = null;
   language.value = target.language;
   if (target.kind === "expressions") {
@@ -205,12 +186,10 @@ onUnmounted(() => {
     v-model:filter="reviewFilter"
     :items="savedItems"
     :loading="reviewLoading"
-    :error="reviewError || reviewUpdateError"
-    :pending="reviewPending"
+    :error="reviewError"
     @library="home"
-    @retry="() => { reviewUpdateError = ''; refreshReview(); }"
+    @retry="refreshReview"
     @open="open"
-    @remove="removeSaved"
   />
   <BackToTop v-if="view.kind === 'expressions'" />
   <ExitConfirmation

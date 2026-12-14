@@ -1,4 +1,4 @@
 {
-  "message": "Finish an expression again to restore it to Review after removing it.",
-  "messageKo": "복습 목록에서 삭제한 표현을 다시 학습하면 복습 목록에 다시 추가됩니다."
+  "message": "Review cards now show just the expression and its language. Tap a card to open the lesson.",
+  "messageKo": "복습 카드에 표현과 언어만 표시됩니다. 카드를 누르면 레슨이 열립니다."
 }

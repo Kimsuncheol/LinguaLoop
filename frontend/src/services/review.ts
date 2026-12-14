@@ -6,9 +6,8 @@ export interface SavedExpression {
   expression: string | null;
 }
 
-async function request(path: string, error: string, init?: RequestInit) {
+async function request(path: string, error: string) {
   const response = await fetch(path, {
-    ...init,
     signal: AbortSignal.timeout(15000),
   }).catch(() => { throw new Error(error); });
   if (!response.ok) {
@@ -20,17 +19,6 @@ async function request(path: string, error: string, init?: RequestInit) {
 export async function loadReview(): Promise<SavedExpression[]> {
   const response = await request("/api/review", "Unable to load your review list.");
   return (await response.json()).items;
-}
-
-export async function removeReview(item: SavedExpression) {
-  await request(
-    `/api/review/${item.language}/${encodeURIComponent(item.id)}`,
-    "Unable to update your review list.",
-    {
-      method: "DELETE",
-      headers: { "X-Requested-With": "LinguaLoop" },
-    },
-  );
 }
 
 export const reviewKey = (item: Pick<SavedExpression, "id" | "language">) =>
