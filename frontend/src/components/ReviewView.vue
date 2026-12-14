@@ -54,7 +54,7 @@ const visibleItems = computed(() => props.items.filter(
       <li v-for="item in visibleItems" :key="reviewKey(item)" class="review-row">
         <button class="review-open" type="button" @click="$emit('open', item)">
           <strong :lang="item.language">{{ item.expression || t('Lesson') }}</strong>
-          <small class="muted">{{ languageName(item.language) }}</small>
+          <small v-if="item.meaning" class="muted" lang="ko">{{ item.meaning }}</small>
         </button>
       </li>
     </ul>

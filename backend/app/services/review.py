@@ -9,7 +9,8 @@ def list_saved(account_id):
         rows = connection.execute(
             """
             SELECT s.source, s.external_id,
-                   COALESCE(NULLIF(s.list_payload->>'expression', ''), s.list_payload->>'title')
+                   COALESCE(NULLIF(s.list_payload->>'expression', ''), s.list_payload->>'title'),
+                   s.list_payload->>'meaning'
             FROM review_expressions AS r
             JOIN users AS u ON u.id = r.user_id
             JOIN lesson_sources AS s ON s.source = r.source AND s.external_id = r.external_id
@@ -18,8 +19,8 @@ def list_saved(account_id):
             """,
             (account_id,),
         ).fetchall()
-    return [{"language": language, "id": lesson_id, "expression": expression}
-            for language, lesson_id, expression in rows]
+    return [{"language": language, "id": lesson_id, "expression": expression, "meaning": meaning}
+            for language, lesson_id, expression, meaning in rows]
 
 
 def set_saved(account_id, language, lesson_id, saved):

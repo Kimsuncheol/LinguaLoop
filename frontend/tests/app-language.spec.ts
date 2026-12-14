@@ -238,8 +238,8 @@ test('open an expression from a filtered Review row without trailing controls', 
   await fixture(page, true);
   await page.setViewportSize({ width: 390, height: 742 });
   const items = [
-    { id: 'fixture', language: 'ja', expression: '歯磨き粉を絞り出す' },
-    { id: 'fixture', language: 'en', expression: 'Look it up.' },
+    { id: 'fixture', language: 'ja', expression: '歯磨き粉を絞り出す', meaning: '치약을 짜내다' },
+    { id: 'fixture', language: 'en', expression: 'Look it up.', meaning: '찾아봐.' },
   ];
   await page.route('**/api/review', route => route.fulfill({ json: { items } }));
   await page.goto('/');
@@ -264,7 +264,7 @@ test('open an expression from a filtered Review row without trailing controls', 
   await expect(page.getByText('2 saved', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Japanese', exact: true }).click();
   await expect(page.getByText('Look it up.')).toHaveCount(0);
-  await page.getByRole('button', { name: '歯磨き粉を絞り出す Japanese' }).click();
+  await page.getByRole('button', { name: '歯磨き粉を絞り出す 치약을 짜내다', exact: true }).click();
   await expect(page.getByRole('heading', { name: '歯磨き粉を絞り出す', level: 1 })).toBeVisible();
   await expect(reviewTab).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('button', { name: /Saved? for review/ })).toHaveCount(0);

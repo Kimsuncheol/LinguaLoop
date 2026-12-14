@@ -4,6 +4,7 @@ export interface SavedExpression {
   id: string;
   language: Language;
   expression: string | null;
+  meaning: string | null;
 }
 
 async function request(path: string, error: string) {
