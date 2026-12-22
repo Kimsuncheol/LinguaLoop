@@ -115,11 +115,17 @@ def example_content(lesson):
         [turn["speaker"] for turn in turns] == [turn["speaker"] for turn in translated]
     )
     for i, turn in enumerate(turns):
-        turn["translation"] = translated[i]["text"] if aligned else None
+        turn["translation"] = (
+            re.sub(r"\s*\n\s*", " ", translated[i]["text"]) if aligned else None
+        )
         if language == "zh":
             lines = turn["text"].splitlines()
             turn["text"] = lines[0] if lines else ""
             turn["reading"] = "\n".join(lines[1:])
+        elif language == "en":
+            turn["text"] = re.sub(
+                r"(?<![\uac00-\ud7ff])\s*\n\s*(?![\uac00-\ud7ff])", " ", turn["text"]
+            )
     return {"intro": intro, "messages": turns, "separateTranslation": None if aligned else translation}
 
 

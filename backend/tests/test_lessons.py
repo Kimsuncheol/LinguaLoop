@@ -224,6 +224,133 @@ def test_english_content_sections_supply_missing_legacy_fields():
     assert value["dialogue"] == "A Hello."
 
 
+def test_english_ocr_regions_recover_missing_dialogue_and_noise_symbol():
+    from app.services.lesson_audio import example_content
+    from app.services.lessons import normalize
+
+    record = {
+        "id": "make-peace",
+        "payload": {
+            "lesson": {
+                "fields": {
+                    "expression": {"text": "make peace with ~", "region_indices": [0]},
+                    "korean_explanation": {"text": "이 표현은 인정하고 받아들이다.", "region_indices": [1]},
+                    "korean_dialogue_translation": {
+                        "text": (
+                            "A 너 아직도 매시간 주식 시장 확인해?그것 때문에 스트레스받는 것 같던데.\n"
+                            "B 이젠 안 그래.손실을 인정하고 받아들이게 됐어. 그리고 주식 거래는 완전히 그만뒀고.\n"
+                            "A 힘들었겠다.훌훌 털어버릴 수 있었다니 다행이야."
+                        ),
+                        "region_indices": [12, 13, 14],
+                    },
+                }
+            },
+            "ocr": {
+                "regions": [
+                    {"text": "make peace with ~", "bounding_box": {"x": 128, "y": 126, "width": 388, "height": 52}},
+                    {"text": "이 표현은 인정하고 받아들이다.", "bounding_box": {"x": 23, "y": 486, "width": 465, "height": 35}},
+                    {"text": "A Are you still checking the stock market", "bounding_box": {"x": 22, "y": 572, "width": 609, "height": 35}},
+                    {"text": "every single hour? It seemed to stress", "bounding_box": {"x": 58, "y": 611, "width": 562, "height": 36}},
+                    {"text": "you out.", "bounding_box": {"x": 54, "y": 648, "width": 132, "height": 42}},
+                    {"text": "B", "bounding_box": {"x": 25, "y": 719, "width": 31, "height": 26}},
+                    {"text": "Not anymore. I learned to make", "bounding_box": {"x": 53, "y": 713, "width": 481, "height": 35}},
+                    {"text": "−", "bounding_box": {"x": 52, "y": 724, "width": 12, "height": 14}},
+                    {"text": "peace with my losses and stopped", "bounding_box": {"x": 58, "y": 753, "width": 531, "height": 37}},
+                    {"text": "trading altogether.", "bounding_box": {"x": 59, "y": 793, "width": 271, "height": 36}},
+                    {"text": "A That must have been hard. I'm glad", "bounding_box": {"x": 19, "y": 855, "width": 565, "height": 35}},
+                    {"text": "you've been able to move on.", "bounding_box": {"x": 59, "y": 896, "width": 439, "height": 33}},
+                    {"text": "A 너 아직도 매시간 주식 시장 확인해?", "bounding_box": {"x": 22, "y": 975, "width": 562, "height": 30}},
+                    {"text": "B 이젠 안 그래.", "bounding_box": {"x": 22, "y": 1046, "width": 551, "height": 30}},
+                    {"text": "A 힘들었겠다.", "bounding_box": {"x": 22, "y": 1118, "width": 566, "height": 30}},
+                ]
+            },
+        },
+    }
+    item = normalize(record)
+    content = example_content(item)
+    assert [m["speaker"] for m in content["messages"]] == ["A", "B", "A"]
+    assert content["messages"][1]["text"] == (
+        "Not anymore. I learned to make peace with my losses and stopped trading altogether."
+    )
+    assert content["separateTranslation"] is None
+    assert all(m["translation"] for m in content["messages"])
+
+
+@pytest.mark.usefixtures("use_feed_listing")
+def test_english_ocr_regions_recover_dropped_speaker_badge_across_turn_gap(monkeypatch):
+    from app.services.lesson_audio import example_content
+
+    saved_item = {
+        "id": "put-up-a-front",
+        "issue_date": "2026-12-18",
+        "article": {"url": "https://www.chosun.com/national/nie/english/2026/12/18/TEST/"},
+        "lesson": {
+            "fields": {
+                "expression": {"text": "put up a front", "region_indices": [0]},
+                "english_dialogue": {
+                    "text": (
+                        "A You look totally wiped out. Is it from\n"
+                        "staying overnight at the hospital with\n"
+                        "your mother?\n"
+                        "I'm all right, just a bit sore from the\n"
+                        "hospital cot. Anyway, it's my duty as\n"
+                        "her daughter.\n"
+                        "A You don't have to put up a front with\n"
+                        "me. It's okay to admit it if you're\n"
+                        "struggling."
+                    ),
+                    "region_indices": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+                },
+                "korean_dialogue_translation": {
+                    "text": (
+                        "A너 완전 지쳐 보여.밤새 어머니랑 병원에 있어서 그런 거야?\n"
+                        "B괜찮아.병원간이침대 때문에몸이 좀근한 거야. 딸로서 해야 할 일인데 뭐.\n"
+                        "A 나한테 괜찮은 척 할 필요 없어.힘들면 힘들다 해도 괜찮아."
+                    ),
+                    "region_indices": [10, 11, 12],
+                },
+            }
+        },
+        "ocr": {
+            "regions": [
+                {"text": "put up a front", "bounding_box": {"x": 178, "y": 123, "width": 291, "height": 59}},
+                {"text": "A You look totally wiped out. Is it from", "bounding_box": {"x": 22, "y": 570, "width": 566, "height": 36}},
+                {"text": "staying overnight at the hospital with", "bounding_box": {"x": 61, "y": 611, "width": 540, "height": 36}},
+                {"text": "your mother?", "bounding_box": {"x": 58, "y": 647, "width": 203, "height": 41}},
+                {"text": "I'm all right, just a bit sore from the", "bounding_box": {"x": 46, "y": 711, "width": 527, "height": 37}},
+                {"text": "hospital cot. Anyway, it's my duty as", "bounding_box": {"x": 57, "y": 749, "width": 541, "height": 42}},
+                {"text": "her daughter.", "bounding_box": {"x": 59, "y": 788, "width": 199, "height": 41}},
+                {"text": "A You don't have to put up a front with", "bounding_box": {"x": 20, "y": 853, "width": 589, "height": 36}},
+                {"text": "me. It's okay to admit it if you're", "bounding_box": {"x": 59, "y": 892, "width": 472, "height": 36}},
+                {"text": "struggling.", "bounding_box": {"x": 56, "y": 929, "width": 165, "height": 46}},
+                {"text": "A너 완전 지쳐 보여.", "bounding_box": {"x": 20, "y": 1011, "width": 557, "height": 36}},
+                {"text": "B괜찮아.병원간이침대 때문에몸이 좀근한 거야.", "bounding_box": {"x": 19, "y": 1081, "width": 585, "height": 35}},
+                {"text": "A 나한테 괜찮은 척 할 필요 없어.", "bounding_box": {"x": 19, "y": 1155, "width": 590, "height": 35}},
+            ]
+        },
+    }
+    monkeypatch.setattr(
+        lessons.requests,
+        "get",
+        Mock(return_value=Mock(status_code=200, json=lambda: {"items": [saved_item], "next_offset": None})),
+    )
+    api = client()
+    sign_in(api)
+    item = api.get("/api/lessons?language=en").json["items"][0]
+    content = example_content(item)
+    assert [m["speaker"] for m in content["messages"]] == ["A", "B", "A"]
+    assert content["messages"][0]["text"] == (
+        "You look totally wiped out. Is it from staying overnight at the hospital with your mother?"
+    )
+    assert content["messages"][1]["text"] == (
+        "I'm all right, just a bit sore from the hospital cot. Anyway, it's my duty as her daughter."
+    )
+    assert content["messages"][2]["text"] == (
+        "You don't have to put up a front with me. It's okay to admit it if you're struggling."
+    )
+    assert content["separateTranslation"] is None
+
+
 def chinese_record(record_id=1, article_id="DGQRPKYZCFCBLEA4EF3EVPL4FQ"):
     return {
         "id": record_id,

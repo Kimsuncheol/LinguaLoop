@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t, locale } from "../services/appLanguage";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { dialogueMessages, translationLines } from "../services/lessonText";
+import { dialogueMessages, tidyKoreanSpacing, translationLines } from "../services/lessonText";
 import type { ExampleContent } from "../services/lessons";
 import { mountBubbleChat } from "../services/bubbleChat";
 const props = defineProps<{
@@ -11,9 +11,24 @@ const props = defineProps<{
   examples?: ExampleContent;
 }>();
 const emit = defineEmits<{ play: [index: number] }>();
-const content = computed(() =>
-  props.examples ?? dialogueMessages(props.dialogue, props.translation),
-);
+const content = computed(() => {
+  if (!props.examples) {
+    return dialogueMessages(props.dialogue, props.translation);
+  }
+  return {
+    ...props.examples,
+    messages: props.examples.messages.map((message) => ({
+      ...message,
+      text:
+        props.language === "en"
+          ? message.text.replace(/\s*\n\s*/g, " ")
+          : message.text,
+      translation: message.translation
+        ? tidyKoreanSpacing(message.translation.replace(/\s*\n\s*/g, " "))
+        : null,
+    })),
+  };
+});
 const host = ref<HTMLElement | null>(null),
   loading = ref(false),
   failed = ref(false);
