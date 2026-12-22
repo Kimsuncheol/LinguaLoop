@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t, locale } from "../services/appLanguage";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { dialogueMessages } from "../services/lessonText";
+import { dialogueMessages, translationLines } from "../services/lessonText";
 import type { ExampleContent } from "../services/lessons";
 import { mountBubbleChat } from "../services/bubbleChat";
 const props = defineProps<{
@@ -96,12 +96,12 @@ onUnmounted(() => {
       {{ failed && content.messages.length ? content.messages.map(message => message.text).join("\n") : dialogue || t("Dialogue is unavailable for this lesson.") }}
     </p>
     <div
-      v-if="translation && (content.separateTranslation || failed)"
+      v-if="translation && (dialogue || content.messages.length) && (content.separateTranslation || failed)"
       class="translation"
       lang="ko"
     >
       <p class="eyebrow">{{ t("KOREAN TRANSLATION") }}</p>
-      <p class="lesson-copy">{{ translation }}</p>
+      <p class="lesson-copy">{{ translationLines(translation) }}</p>
     </div>
   </div>
 </template>

@@ -2,6 +2,62 @@ export interface DialogueTurn {
   speaker: "A" | "B";
   text: string;
 }
+
+function joinLines(text: string): string {
+  return text.replace(/\s*\n\s*/g, " ");
+}
+
+/** Add missing spaces after OCR-collapsed punctuation and before opening quotes. */
+export function tidyKoreanSpacing(text: string): string {
+  if (!text) return "";
+  let result = text
+    .replace(/([가-힣'"”’」』][.!?])(?=[가-힣])/g, "$1 ")
+    .replace(/(?<!\d),(?=[^\s\d])/g, ", ");
+
+  const quotes: { index: number; open: boolean }[] = [];
+  let inQuote = false;
+  for (let i = 0; i < result.length; i++) {
+    const ch = result[i]!;
+    if (ch === "'" && /[A-Za-z]/.test(result[i - 1] ?? "") && /[A-Za-z]/.test(result[i + 1] ?? "")) {
+      continue;
+    }
+    if (ch === "‘" || ch === "“") {
+      quotes.push({ index: i, open: true });
+      inQuote = true;
+    } else if (ch === "’" || ch === "”") {
+      quotes.push({ index: i, open: false });
+      inQuote = false;
+    } else if (ch === "'") {
+      inQuote = !inQuote;
+      quotes.push({ index: i, open: inQuote });
+    }
+  }
+  if (quotes.length === 0 || quotes.length % 2 !== 0) return result;
+
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const quote of quotes) {
+    if (quote.open && quote.index > 0 && /[가-힣'"”’」』.,]/.test(result[quote.index - 1]!)) {
+      parts.push(result.slice(cursor, quote.index), " ");
+      cursor = quote.index;
+    }
+  }
+  if (!parts.length) return result;
+  parts.push(result.slice(cursor));
+  return parts.join("");
+}
+
+export function translationLines(text: string | null): string {
+  if (!text) return "";
+  const parsed = dialogueTurns(text);
+  if (parsed.turns.length > 0 && !parsed.intro) {
+    return parsed.turns
+      .map((turn) => `${turn.speaker} ${tidyKoreanSpacing(joinLines(turn.text))}`)
+      .join("\n");
+  }
+  return tidyKoreanSpacing(text);
+}
+
 export function meaningParagraphs(text: string | null): string[] {
   if (!text?.trim()) return [];
   // Restore an obvious OCR boundary before a quoted English expression.
@@ -12,7 +68,7 @@ export function meaningParagraphs(text: string | null): string[] {
   const segmenter = new Intl.Segmenter("ko", { granularity: "sentence" });
   return blocks.flatMap((block) => {
     const paragraphs: string[] = [];
-    for (const part of segmenter.segment(block.replace(/\n/g, " "))) {
+    for (const part of segmenter.segment(tidyKoreanSpacing(block.replace(/\n/g, " ")))) {
       const text = part.segment.trim();
       if (!text) continue;
       const last = paragraphs[paragraphs.length - 1];
@@ -101,9 +157,12 @@ export function dialogueMessages(
   return {
     intro: original.intro,
     messages: original.turns.map((turn, i) => {
-      const translation = aligned ? translated.turns[i]!.text : null;
+      const translation = aligned
+        ? tidyKoreanSpacing(joinLines(translated.turns[i]!.text))
+        : null;
       return {
         ...turn,
+        text: joinLines(turn.text),
         isMine: turn.speaker === "B",
         translation,
       };
