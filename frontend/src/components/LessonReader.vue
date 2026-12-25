@@ -208,12 +208,13 @@ function navigate(event: KeyboardEvent) {
       :aria-labelledby="mobile ? undefined : `tab-${section}`"
       :tabindex="mobile ? -1 : 0"
     >
-      <div v-if="section === 'Examples' || section === 'Dialogue'" class="example-section-header">
-        <h2 class="lesson-section-heading">{{ t(section) }}</h2>
+      <template v-if="section === 'Examples' || section === 'Dialogue'">
+        <h2 class="lesson-section-heading" :class="{ 'has-example-audio': hasExamples }">{{ t(section) }}</h2>
         <button
           v-if="hasExamples"
-          class="lesson-share-button"
+          class="lesson-share-button example-audio-button"
           type="button"
+          :aria-pressed="active === 'example'"
           :aria-label="t(active === 'example' ? 'Stop example audio' : 'Listen to all examples')"
           :title="t(active === 'example' ? 'Stop example audio' : 'Listen to all examples')"
           @click="play('example')"
@@ -224,7 +225,7 @@ function navigate(event: KeyboardEvent) {
             <path v-else d="M15 9a4 4 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12" />
           </svg>
         </button>
-      </div>
+      </template>
       <h2 v-else-if="mobile" class="lesson-section-heading">{{ t(section) }}</h2>
       <template v-if="lesson.language === 'ja' && section === 'Expressions'">
         <section

@@ -105,7 +105,7 @@ test("the complete Korean translation sits at the bottom of each bubble even wit
   await expect(rows.nth(1)).toHaveAttribute("data-speaker", "B");
   await expect(page.locator(".dialogue-chat > .translation")).toHaveCount(0);
   await expect(rows.nth(2).locator(".bubble-original")).toHaveText("It really was. I feel recharged. I'd go again.");
-  await expect(rows.nth(2).locator(".bubble-translation")).toHaveText("정말 그랬어.재충전된 기분이야.또 가고 싶다.");
+  await expect(rows.nth(2).locator(".bubble-translation")).toHaveText("정말 그랬어. 재충전된 기분이야. 또 가고 싶다.");
   for (const row of await rows.all()) {
     const english = row.locator(".bubble-original");
     const korean = row.locator(".bubble-translation");
@@ -368,3 +368,43 @@ test("reaching the end shows Studied again after removal from Review", async ({ 
   await expect(status).toHaveText("Studied");
   expect(writes).toBe(3);
 });
+
+for (const width of [390, 1200]) {
+  test(`dialogue TTS button stays sticky within the dialogue section at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 600 });
+    const longTurns = Array.from({ length: 12 }, (_, i) =>
+      `${i % 2 === 0 ? "A" : "B"} Turn number ${i + 1} with enough dialogue copy to make the section taller than the viewport.`
+    ).join("\n");
+    const longTranslation = Array.from({ length: 12 }, (_, i) =>
+      `${i % 2 === 0 ? "A" : "B"} 화면보다 훨씬 긴 대화 영역을 만들기 위한 ${i + 1}번째 번역 문장입니다.`
+    ).join("\n");
+    await fixture(page, longTurns, longTranslation, {
+      words: Array.from({ length: 20 }, (_, i) => `word${i} 단어 설명 ${i}`).join(" / "),
+    });
+
+    if (width > 800) {
+      await page.getByRole("tab", { name: "Dialogue", exact: true }).click();
+    }
+    const section = page.locator("#lesson-section-Dialogue");
+    const button = section.getByRole("button", { name: "Listen to all examples" });
+    await expect(button).toHaveCSS("position", "sticky");
+
+    const sectionTopDoc = await section.evaluate(el => el.getBoundingClientRect().top + window.scrollY);
+    await page.evaluate(y => window.scrollTo(0, y + 220), sectionTopDoc);
+    const midBox = (await button.boundingBox())!;
+    const expectedTop = width <= 800 ? 76 : 16;
+    expect(midBox.y).toBeCloseTo(expectedTop, 0);
+
+    if (width <= 800) {
+      const chipsBox = (await page.locator(".section-chips").boundingBox())!;
+      expect(midBox.y).toBeGreaterThanOrEqual(chipsBox.y + chipsBox.height);
+
+      const vocabTopDoc = await page.locator("#lesson-section-Vocabulary").evaluate(
+        el => el.getBoundingClientRect().top + window.scrollY
+      );
+      await page.evaluate(y => window.scrollTo(0, y + 100), vocabTopDoc);
+      const afterBox = (await button.boundingBox())!;
+      expect(afterBox.y).toBeLessThan(0);
+    }
+  });
+}

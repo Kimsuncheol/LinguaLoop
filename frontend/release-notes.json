@@ -1,4 +1,4 @@
 {
-  "message": "Recovered missing and unlabeled English dialogue examples so lessons show complete A/B conversations.",
-  "messageKo": "누락되거나 화자 표시가 빠진 영어 대화 예문을 복원해 전체 A/B 대화를 표시합니다."
+  "message": "The dialogue audio button now stays pinned while you scroll through the conversation.",
+  "messageKo": "대화 영역을 스크롤하는 동안 전체 듣기 버튼이 상단에 고정됩니다."
 }

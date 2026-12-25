@@ -703,11 +703,33 @@ h2 {
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.example-section-header { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
-.example-section-header .lesson-share-button { margin-top: 0; flex: 0 0 44px; cursor: pointer; }
+.lesson-section-heading.has-example-audio {
+  min-height: 28px;
+  margin-bottom: 16px;
+  padding-inline-end: 52px;
+}
+.example-audio-button {
+  position: sticky;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  z-index: 1;
+  margin: -44px 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 4px 14px var(--shadow);
+  cursor: pointer;
+}
+.example-audio-button:hover {
+  background: var(--surface-soft);
+}
+.example-audio-button[aria-pressed="true"] {
+  background: var(--feature-bg);
+  border-color: var(--feature-bg);
+  color: var(--on-feature);
+}
 .playable-bubble { cursor: pointer; }
-.expression-play, .example-section-header .lesson-share-button, .playable-bubble { -webkit-tap-highlight-color: transparent; }
-.example-section-header .lesson-share-button:hover { background: transparent; }
+.expression-play, .example-audio-button, .playable-bubble { -webkit-tap-highlight-color: transparent; }
 .playable-bubble:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .bubble-reading { margin: 8px 0 0; }
 .lesson-share-copy { display: grid; gap: 8px; margin-top: 16px; }
@@ -734,6 +756,7 @@ h2 {
   .section-chips a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 12px 20px; border-radius: 30px; background: var(--surface-soft); color: var(--muted); font-size: 13px; text-decoration: none; }
   .section-chips a.active { background: var(--feature-bg); color: var(--on-feature); }
   .lesson-section { scroll-margin-top: calc(100px + env(safe-area-inset-top, 0px)); }
+  .example-audio-button { top: calc(76px + env(safe-area-inset-top, 0px)); }
 }
 @media (max-width: 800px) {
   .section-chips { flex-wrap: nowrap; overflow-x: auto; }
