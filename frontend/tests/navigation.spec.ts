@@ -72,12 +72,18 @@ const dashboard = (page: Page) =>
   expect(page.locator(".lesson-card").first()).toBeVisible();
 const detail = (page: Page) =>
   expect(page.locator(".reader-content")).toBeVisible();
+const expressionNav = (page: Page) =>
+  page.getByRole("navigation", { name: "Expression lists by language" });
+const vocabularyNav = (page: Page) =>
+  page.getByRole("navigation", { name: "Vocabulary lists by language" });
+const openExpressionLanguage = (page: Page, name: string) =>
+  expressionNav(page).getByRole("button", { name, exact: true }).click();
 // All data and authentication are fixture responses; tests never contact providers.
 test("library and lesson cards follow the monochrome theme while reader sections use dashed dividers", async ({ page }) => {
   await fixture(page);
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  const language = page.getByRole("button", { name: "English", exact: true });
+  const language = expressionNav(page).getByRole("button", { name: "English", exact: true });
   const footer = page.locator("footer");
   await expect(language).toHaveCSS("border-left-width", "1px");
   await expect(language).toHaveCSS("background-color", "rgb(255, 255, 255)");
@@ -104,7 +110,7 @@ test("library and lesson cards follow the monochrome theme while reader sections
 test("expression list bottom-right button returns to top and stays out of lesson views", async ({ page }) => {
   await fixture(page, Array.from({ length: 12 }, (_, i) => `lesson-${i}`));
   await page.goto("/");
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await openExpressionLanguage(page, "English");
   await dashboard(page);
   const button = page.getByRole("button", { name: "Back to top", exact: true });
   await expect(button).toHaveCount(0);
@@ -148,7 +154,7 @@ test("the first skeleton and loaded card start at the same position below the he
     await route.fulfill({ json: { items: [lesson("first")], nextOffset: null } });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await openExpressionLanguage(page, "English");
   const skeleton = page.locator(".skeleton-card").first();
   await expect(skeleton).toBeVisible();
   const placeholder = await skeleton.boundingBox();
@@ -180,7 +186,7 @@ test("expression list scroll loads both languages and pauses on pagination error
     } });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await openExpressionLanguage(page, "English");
   await expect(page.locator(".lesson-card")).toHaveCount(6);
   expect(requests).toEqual(["en:0"]);
   await page.locator(".load-more").scrollIntoViewIfNeeded();
@@ -196,7 +202,7 @@ test("expression list scroll loads both languages and pauses on pagination error
   await expect(page.locator(".lesson-card")).toHaveCount(12);
   await expect(page.locator(".load-more")).toHaveCount(0);
   await page.goBack();
-  await page.getByRole("button", { name: "Japanese", exact: true }).click();
+  await openExpressionLanguage(page, "Japanese");
   await expect(page.locator(".lesson-card")).toHaveCount(6);
   await page.locator(".load-more").scrollIntoViewIfNeeded();
   await expect(page.locator(".lesson-card")).toHaveCount(12);
@@ -207,7 +213,7 @@ test("expression list scroll loads both languages and pauses on pagination error
 test("focused navigation headings have no frame in light and dark themes", async ({ page }) => {
   await fixture(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await openExpressionLanguage(page, "English");
   await dashboard(page);
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
@@ -227,7 +233,7 @@ test("focused navigation headings have no frame in light and dark themes", async
 test("Back and Forward restore the dashboard, expression list, and lesson", async ({ page }) => {
   await fixture(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await openExpressionLanguage(page, "English");
   await dashboard(page);
   await expect(page.getByRole("button", { name: /practice/i })).toHaveCount(0);
   await page.locator(".lesson-card").first().click();
@@ -236,7 +242,8 @@ test("Back and Forward restore the dashboard, expression list, and lesson", asyn
   await page.goBack();
   await dashboard(page);
   await page.goBack();
-  await expect(page.locator(".language-card")).toHaveCount(3);
+  await expect(expressionNav(page).locator(".language-card")).toHaveCount(3);
+  await expect(vocabularyNav(page).locator(".language-card")).toHaveCount(2);
   await page.goForward();
   await dashboard(page);
   await page.goForward();
@@ -247,7 +254,7 @@ test("Back and Forward restore the dashboard, expression list, and lesson", asyn
 test("reloading restores a lesson and redirects legacy practice entries to expressions", async ({ page }) => {
   await fixture(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await openExpressionLanguage(page, "English");
   await dashboard(page);
   await page.locator(".lesson-card").first().click();
   await detail(page);
@@ -266,7 +273,8 @@ test("reloading restores a lesson and redirects legacy practice entries to expre
   await dashboard(page);
   expect(await page.evaluate(() => history.state.lingualoop.view.kind)).toBe("expressions");
   await page.getByRole("link", { name: "LinguaLoop home", exact: true }).click();
-  await expect(page.locator(".language-card")).toHaveCount(3);
+  await expect(expressionNav(page).locator(".language-card")).toHaveCount(3);
+  await expect(vocabularyNav(page).locator(".language-card")).toHaveCount(2);
 });
 
 test("Back cancels loading and retries do not create extra entries", async ({
@@ -274,7 +282,7 @@ test("Back cancels loading and retries do not create extra entries", async ({
 }) => {
   const control = await fixture(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await openExpressionLanguage(page, "English");
   await dashboard(page);
   control.failed = true;
   await page.locator(".lesson-card").nth(1).click();
@@ -300,8 +308,12 @@ test("language cards open separate lists and Home returns to the guarded dashboa
   await fixture(page);
   await page.goto("/back-sentinel");
   await page.goto("/");
-  const cards = page.locator(".language-card");
+  const vocabCards = vocabularyNav(page).locator(".language-card");
+  const cards = expressionNav(page).locator(".language-card");
+  await expect(vocabCards).toHaveCount(2);
+  await expect(vocabCards).toHaveText(["AaEnglish", "あJapanese"]);
   await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveText(["AaEnglish", "文Chinese", "あJapanese"]);
   await expect(page.locator(".language-switch, .lesson-card")).toHaveCount(0);
   const cardBoxes = () => cards.evaluateAll(nodes => nodes.map(node => {
     const { x, y, width, height } = node.getBoundingClientRect();
@@ -318,11 +330,11 @@ test("language cards open separate lists and Home returns to the guarded dashboa
   }
   await page.setViewportSize({ width: 1180, height: 844 });
   const wide = await cardBoxes();
-  expect(wide[0]!.x).toBe((await page.locator(".language-grid").boundingBox())!.x);
+  expect(wide[0]!.x).toBe((await expressionNav(page).boundingBox())!.x);
   expect(wide[2]!.y).toBe(wide[0]!.y);
   expect(wide[2]!.x).toBeGreaterThan(wide[1]!.x);
   for (const name of ["Japanese", "Chinese", "English"]) {
-    await page.getByRole("button", { name, exact: true }).click();
+    await openExpressionLanguage(page, name);
     await dashboard(page);
     await expect(page.getByRole("heading", { name: `${name} expressions`, exact: true })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Expression lists by language" })).toHaveCount(0);
@@ -331,7 +343,7 @@ test("language cards open separate lists and Home returns to the guarded dashboa
     await page.goBack();
     await expect(cards).toHaveCount(3);
   }
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await openExpressionLanguage(page, "English");
   await page.locator(".lesson-card").first().click();
   await detail(page);
   await page.getByRole("link", { name: "LinguaLoop home", exact: true }).click();
@@ -364,7 +376,7 @@ test("Back after signing out never restores authenticated lesson content", async
     route.fulfill({ status: 204 }),
   );
   await page.goto("/");
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await openExpressionLanguage(page, "English");
   await dashboard(page);
   await page.locator(".lesson-card").first().click();
   await detail(page);
@@ -409,10 +421,11 @@ test("fresh dashboard asks before leaving and disarms for native Back if closing
       );
   });
   await page.goto("/");
-  await expect(page.locator(".language-card")).toHaveCount(3);
+  await expect(expressionNav(page).locator(".language-card")).toHaveCount(3);
+  await expect(vocabularyNav(page).locator(".language-card")).toHaveCount(2);
   const length = await page.evaluate(() => history.length);
   await page.reload();
-  await expect(page.locator(".language-card")).toHaveCount(3);
+  await expect(expressionNav(page).locator(".language-card")).toHaveCount(3);
   expect(await page.evaluate(() => history.length)).toBe(length);
   await page.goBack();
   const confirmation = page.getByRole("dialog", { name: "Leave LinguaLoop?" });
@@ -425,13 +438,58 @@ test("fresh dashboard asks before leaving and disarms for native Back if closing
   expect(await page.evaluate(() => history.state.lingualoop.exitBoundary)).toBe(
     true,
   );
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await openExpressionLanguage(page, "English");
   await page.locator(".lesson-card").first().click();
   await detail(page);
   await page.goBack();
   await dashboard(page);
   await page.goBack();
-  await expect(page.locator(".language-card")).toHaveCount(3);
+  await expect(expressionNav(page).locator(".language-card")).toHaveCount(3);
   await page.goBack();
   await expect(confirmation).toBeVisible();
+});
+
+test("vocabulary section navigates through English and Japanese exam categories to the empty-state view", async ({ page }) => {
+  await fixture(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Vocabulary", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Expressions", exact: true })).toBeVisible();
+
+  await vocabularyNav(page).getByRole("button", { name: "English", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "English vocabulary", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /back/i })).toHaveCount(0);
+  const englishExams = page.getByRole("navigation", { name: "English vocabulary categories" }).getByRole("button");
+  await expect(englishExams).toHaveText(["Korean SAT", "TOEIC", "TOEFL", "IELTS"]);
+
+  await englishExams.filter({ hasText: "Korean SAT" }).click();
+  await expect(page.getByRole("heading", { name: "Korean SAT", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No vocabulary data yet", exact: true })).toBeVisible();
+  await expect(page.getByText("Korean SAT vocabulary isn’t available yet. Check back soon.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /back/i })).toHaveCount(0);
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator(".vocabulary-empty")).toHaveCSS("background-color", "rgb(20, 20, 20)");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator(".vocabulary-empty")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Korean SAT", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No vocabulary data yet", exact: true })).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "English vocabulary", exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(vocabularyNav(page).locator(".language-card")).toHaveCount(2);
+
+  await vocabularyNav(page).getByRole("button", { name: "Japanese", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Japanese vocabulary", exact: true })).toBeVisible();
+  const japaneseExams = page.getByRole("navigation", { name: "Japanese vocabulary categories" }).getByRole("button");
+  await expect(japaneseExams).toHaveText(["JLPT"]);
+  await japaneseExams.click();
+  await expect(page.getByRole("heading", { name: "JLPT", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No vocabulary data yet", exact: true })).toBeVisible();
+
+  await page.getByRole("link", { name: "LinguaLoop home", exact: true }).click();
+  await expect(vocabularyNav(page).locator(".language-card")).toHaveCount(2);
+  expect(await page.evaluate(() => history.state.lingualoop.depth)).toBe(0);
 });

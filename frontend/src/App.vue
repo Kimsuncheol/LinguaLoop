@@ -4,7 +4,10 @@ import { appearance, setAppearance } from "./services/appearance";
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { currentSession, logout, type User } from "./services/api";
 import { shareOrCopy } from "./services/share";
-import type { PanelView } from "./services/navigation";
+import {
+  peekSavedLibraryView,
+  type PanelView,
+} from "./services/navigation";
 import AppearanceView from "./components/AppearanceView.vue";
 import SettingsView from "./components/SettingsView.vue";
 import ReviewView from "./components/ReviewView.vue";
@@ -72,6 +75,7 @@ function openPanel(panel: PanelView) {
     syncGuestPanel();
   }
 }
+const initialLibraryView = computed(() => peekSavedLibraryView());
 const currentView = computed(() => guestPanel.value ?? library.value?.view.kind);
 const activeTab = computed(() => {
   const current = currentView.value;
@@ -218,7 +222,7 @@ async function signOut() {
       <AppearanceView v-else-if="guestPanel === 'appearance'" />
       <SettingsView v-else-if="guestPanel === 'settings'" @open="openPanel" />
       <ReviewView v-else-if="guestPanel === 'review'" signed-out @library="goHome" />
-      <LoadingSkeleton v-else-if="loading" library :label="t('Loading your session')" />
+      <LoadingSkeleton v-else-if="loading" library :saved-view="initialLibraryView" :label="t('Loading your session')" />
       <div v-else-if="error" role="alert" class="error">
         <p>{{ t(error) }}</p>
         <button class="secondary" @click="session">{{ t("Try again") }}</button>

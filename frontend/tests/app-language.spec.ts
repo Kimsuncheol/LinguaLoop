@@ -72,7 +72,7 @@ test('the bento shares the homepage from a signed-in expression list', async ({ 
     });
   });
   await page.goto('/?preview=fixture');
-  await page.getByRole('button', { name: 'Japanese', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Expression lists by language' }).getByRole('button', { name: 'Japanese', exact: true }).click();
   await expect(page.locator('.lesson-card')).toBeVisible();
   await page.getByLabel('Open settings and account').click();
   await page.getByRole('button', { name: 'Share website', exact: true }).click();
@@ -134,7 +134,7 @@ test('unsupported system language falls back to English', async ({ browser, base
 test('UI language preserves course, source text and the open lesson', async ({ page }) => {
   await fixture(page, true); const requests: string[] = [];
   page.on('request', request => { if (request.url().includes('/api/lessons?')) requests.push(new URL(request.url()).searchParams.get('language')!); });
-  await page.goto('/'); await page.getByRole('button', { name: 'Japanese', exact: true }).click();
+  await page.goto('/'); await page.getByRole('navigation', { name: 'Expression lists by language' }).getByRole('button', { name: 'Japanese', exact: true }).click();
   await expect(page.locator('.lesson-card')).toBeVisible(); await settings(page); await page.locator('input[value=ko]').check();
   await expect(page.getByRole('button', { name: '← 뒤로', exact: true })).toHaveCount(0);
   await page.goBack();
@@ -146,7 +146,9 @@ test('UI language preserves course, source text and the open lesson', async ({ p
   await expect(page.locator('.lesson-title-row > h1')).toHaveText('歯磨き粉を絞り出す');
   await expect(page.locator('.reader-content > .meaning')).toHaveText('치약을 짜내다');
   expect(requests).toEqual(['ja']);
-  await page.getByRole('link', { name: 'LinguaLoop home', exact: true }).click(); await expect(page.locator('.language-card')).toHaveCount(3);
+  await page.getByRole('link', { name: 'LinguaLoop home', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: 'Expression lists by language' }).locator('.language-card')).toHaveCount(3);
+  await expect(page.getByRole('navigation', { name: 'Vocabulary lists by language' }).locator('.language-card')).toHaveCount(2);
 });
 test('System reacts to languagechange and choices synchronize across tabs', async ({ page, context }) => {
   await fixture(page); await page.goto('/'); await expect(page.locator('.welcome')).toBeVisible();
@@ -168,7 +170,7 @@ test('Korean loading, errors and release notices use the interface language', as
   await fixture(page, true); await page.addInitScript(() => localStorage.setItem('lingualoop-app-language', 'ko'));
   let release = () => {}; const pending = new Promise<void>(resolve => { release = resolve; });
   await page.route('**/api/lessons?**', async route => { await pending; await route.fulfill({ status: 503, json: { error: 'lessons_unavailable' } }); });
-  await page.goto('/'); await page.getByRole('button', { name: '영어', exact: true }).click();
+  await page.goto('/'); await page.getByRole('navigation', { name: '언어별 표현 목록' }).getByRole('button', { name: '영어', exact: true }).click();
   await expect(page.getByRole('status', { name: '영어 학습 자료 불러오는 중', exact: true })).toBeVisible(); release();
   await expect(page.getByRole('alert')).toContainText('지금은 학습 자료를 불러올 수 없습니다.');
   await page.route('**/app-release.json', route => route.fulfill({ json: { id: '2100-01-01T00:00:00.000Z', message: 'New improvements', messageKo: '새로운 개선 사항' } }));
@@ -178,12 +180,24 @@ test('Korean loading, errors and release notices use the interface language', as
 });
 
 test('signed-in language settings survive reload and Back/Forward', async ({ page }) => {
-  await fixture(page, true); await page.goto('/'); await expect(page.locator('.language-card')).toHaveCount(3);
+  await fixture(page, true); await page.goto('/');
+  await expect(page.getByRole('navigation', { name: 'Expression lists by language' }).locator('.language-card')).toHaveCount(3);
+  await expect(page.getByRole('navigation', { name: 'Vocabulary lists by language' }).locator('.language-card')).toHaveCount(2);
   await settings(page); await page.locator('input[value=ko]').check(); await page.reload();
   await expect(page.locator('.app-language-view h1')).toHaveText('앱 언어');
   await expect(page.locator('input[value=ko]')).toBeChecked();
-  await page.goBack(); await expect(page.getByRole('button', { name: '일본어', exact: true })).toBeVisible();
-  await page.goForward(); await expect(page.locator('.app-language-view h1')).toHaveText('앱 언어');
+  await page.goBack();
+  await expect(page.getByRole('navigation', { name: '언어별 어휘 목록' }).getByRole('button', { name: '영어', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: '언어별 표현 목록' }).getByRole('button', { name: '일본어', exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: '언어별 어휘 목록' }).getByRole('button', { name: '영어', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '영어 어휘', exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: '영어 어휘 시험 목록' }).getByRole('button', { name: '수능', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '수능', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '아직 등록된 어휘가 없습니다', exact: true })).toBeVisible();
+  await page.goBack();
+  await page.goBack();
+  await settings(page);
+  await expect(page.locator('.app-language-view h1')).toHaveText('앱 언어');
   expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain('치약');
 });
 
@@ -229,7 +243,7 @@ for (const signedIn of [false, true]) {
     await expect(page.getByRole('heading', { name: 'Nothing saved yet' })).toBeVisible();
     await page.getByRole('button', { name: signedIn ? 'Browse library' : 'Back to sign in' }).click();
     await expect(tab('Library')).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator(signedIn ? '.language-grid' : '.welcome')).toBeVisible();
+    await expect(page.locator(signedIn ? '.dashboard-view' : '.welcome')).toBeVisible();
     await expect(page.getByRole('banner')).toBeVisible();
   });
 }
@@ -243,7 +257,7 @@ test('open an expression from a filtered Review row without trailing controls', 
   ];
   await page.route('**/api/review', route => route.fulfill({ json: { items } }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Japanese', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Expression lists by language' }).getByRole('button', { name: 'Japanese', exact: true }).click();
   await page.locator('.lesson-card').click();
   await expect(page.locator('.reader-content h1')).toBeVisible();
   await expect(page.getByRole('button', { name: /Saved? for review/ })).toHaveCount(0);

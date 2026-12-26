@@ -40,7 +40,10 @@ async function fixture(
     }),
   );
   await page.goto("/");
-  await page.getByRole("button", { name: ({ en: "English", ja: "Japanese", zh: "Chinese" } as const)[lesson.language as Lesson["language"]], exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Expression lists by language" })
+    .getByRole("button", { name: ({ en: "English", ja: "Japanese", zh: "Chinese" } as const)[lesson.language as Lesson["language"]], exact: true })
+    .click();
   await page.locator(".lesson-card").first().click();
   await expect(page.locator(".reader-content")).toBeVisible();
 }

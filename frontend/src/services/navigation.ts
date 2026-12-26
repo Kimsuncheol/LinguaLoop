@@ -7,11 +7,23 @@ import {
   shallowRef,
 } from "vue";
 import type { Language } from "./lessons";
+import {
+  findVocabularyCourse,
+  isVocabularyLanguage,
+  type VocabularyCourseId,
+  type VocabularyLanguage,
+} from "./vocabularyCourses";
 
 export type PanelView = "settings" | "appearance" | "app-language" | "review";
 
 export type LibraryView =
   | { kind: "dashboard"; language: Language }
+  | { kind: "vocabulary"; language: VocabularyLanguage }
+  | {
+      kind: "vocabulary-course";
+      language: VocabularyLanguage;
+      course: VocabularyCourseId;
+    }
   | { kind: "expressions"; language: Language }
   | { kind: PanelView; language: Language }
   | { kind: "lesson"; language: Language; ids: string[] };
@@ -54,6 +66,10 @@ function savedEntry(value: unknown): Entry | null {
     return e.depth > 0 ? { ...e, view: { kind: "expressions", language: v.language }, scroll: 0 } : null;
   }
   if (v.kind === "dashboard") return e.depth === 0 ? e : null;
+  if (v.kind === "vocabulary")
+    return e.depth > 0 && isVocabularyLanguage(v.language) ? e : null;
+  if (v.kind === "vocabulary-course")
+    return e.depth > 0 && findVocabularyCourse(v.language, v.course) ? e : null;
   if (["expressions", "settings", "appearance", "app-language", "review"].includes(v.kind))
     return e.depth > 0 ? e : null;
   if (
@@ -68,6 +84,10 @@ function savedEntry(value: unknown): Entry | null {
   )
     ? e
     : null;
+}
+
+export function peekSavedLibraryView(): LibraryView | null {
+  return savedEntry(window.history.state?.lingualoop)?.view ?? null;
 }
 
 /** History contains view identifiers only, never lesson content or credentials. */

@@ -1,4 +1,4 @@
 {
-  "message": "The dialogue audio button now stays pinned while you scroll through the conversation.",
-  "messageKo": "대화 영역을 스크롤하는 동안 전체 듣기 버튼이 상단에 고정됩니다."
+  "message": "Added a Vocabulary section to the dashboard for English (Korean SAT, TOEIC, TOEFL, IELTS) and Japanese (JLPT).",
+  "messageKo": "대시보드에 영어(수능, TOEIC, TOEFL, IELTS) 및 일본어(JLPT) 어휘 섹션이 추가되었습니다."
 }
