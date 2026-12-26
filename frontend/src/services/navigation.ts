@@ -14,10 +14,18 @@ import {
   type VocabularyLanguage,
 } from "./vocabularyCourses";
 
-export type PanelView = "settings" | "appearance" | "app-language" | "review";
+export type PanelView =
+  | "settings"
+  | "appearance"
+  | "app-language"
+  | "review"
+  | "review-vocabulary"
+  | "review-expression";
 
 export type LibraryView =
   | { kind: "dashboard"; language: Language }
+  | { kind: "vocabulary-languages"; language: Language }
+  | { kind: "expression-languages"; language: Language }
   | { kind: "vocabulary"; language: VocabularyLanguage }
   | {
       kind: "vocabulary-course";
@@ -70,7 +78,19 @@ function savedEntry(value: unknown): Entry | null {
     return e.depth > 0 && isVocabularyLanguage(v.language) ? e : null;
   if (v.kind === "vocabulary-course")
     return e.depth > 0 && findVocabularyCourse(v.language, v.course) ? e : null;
-  if (["expressions", "settings", "appearance", "app-language", "review"].includes(v.kind))
+  if (
+    [
+      "vocabulary-languages",
+      "expression-languages",
+      "expressions",
+      "settings",
+      "appearance",
+      "app-language",
+      "review",
+      "review-vocabulary",
+      "review-expression",
+    ].includes(v.kind)
+  )
     return e.depth > 0 ? e : null;
   if (
     v.kind !== "lesson" ||

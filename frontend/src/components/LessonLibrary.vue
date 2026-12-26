@@ -108,7 +108,11 @@ const {
   stay,
   leave,
 } = useLibraryNavigation(restoreView);
-const fromReview = computed(() => view.value.kind === "lesson" && entry.value.parent === "review");
+const fromReview = computed(
+  () =>
+    view.value.kind === "lesson" &&
+    (entry.value.parent === "review" || entry.value.parent === "review-expression"),
+);
 async function restoreView(target: LibraryView) {
   listController?.abort();
   detailController?.abort();
@@ -122,9 +126,9 @@ async function restoreView(target: LibraryView) {
     if (!state.value.loaded) await load();
     return;
   }
-  if (target.kind === "review") {
+  if (target.kind === "review" || target.kind === "review-expression") {
     const request = refreshReview();
-    if (!reviewLoaded.value) await request;
+    if (!reviewLoaded.value && target.kind === "review-expression") await request;
     return;
   }
   if (target.kind !== "lesson") return;
@@ -145,8 +149,18 @@ async function restoreView(target: LibraryView) {
     if (detailController === controller) detailLoading.value = false;
   }
 }
+function openVocabularyLanguages() {
+  navigate({ kind: "vocabulary-languages", language: language.value });
+}
+function openExpressionLanguages() {
+  navigate({ kind: "expression-languages", language: language.value });
+}
 function openVocabulary(value: VocabularyLanguage) {
   navigate({ kind: "vocabulary", language: value });
+}
+function browseVocabularyFromReview(value: VocabularyLanguage | "all") {
+  if (value === "all") openVocabularyLanguages();
+  else openVocabulary(value);
 }
 function openVocabularyCourse(
   value: VocabularyLanguage,
@@ -198,13 +212,16 @@ onUnmounted(() => {
   <AppearanceView v-if="view.kind === 'appearance'" />
   <SettingsView v-if="view.kind === 'settings'" @open="openPanel" />
   <ReviewView
-    v-if="view.kind === 'review'"
+    v-if="view.kind === 'review' || view.kind === 'review-vocabulary' || view.kind === 'review-expression'"
     v-model:filter="reviewFilter"
+    :mode="view.kind === 'review-vocabulary' ? 'vocabulary' : view.kind === 'review-expression' ? 'expression' : 'hub'"
     :items="savedItems"
     :loading="reviewLoading"
     :error="reviewError"
+    @select="(kind) => openPanel(kind === 'vocabulary' ? 'review-vocabulary' : 'review-expression')"
     @library="home"
     @browse="openExpressions"
+    @browse-vocabulary="browseVocabularyFromReview"
     @retry="refreshReview"
     @open="open"
   />
@@ -219,6 +236,8 @@ onUnmounted(() => {
   <section
     v-if="
       view.kind === 'dashboard' ||
+      view.kind === 'vocabulary-languages' ||
+      view.kind === 'expression-languages' ||
       view.kind === 'vocabulary' ||
       view.kind === 'vocabulary-course' ||
       view.kind === 'expressions' ||
@@ -226,7 +245,10 @@ onUnmounted(() => {
     "
     class="view"
     :class="{
-      'dashboard-view': view.kind === 'dashboard',
+      'dashboard-view':
+        view.kind === 'dashboard' ||
+        view.kind === 'vocabulary-languages' ||
+        view.kind === 'expression-languages',
       'vocabulary-view': view.kind === 'vocabulary',
       'vocabulary-course-view': view.kind === 'vocabulary-course',
       'expression-list': view.kind === 'expressions',
@@ -236,38 +258,71 @@ onUnmounted(() => {
   >
     <template v-if="view.kind === 'dashboard'">
       <h1 tabindex="-1">{{ t("Lesson library") }}</h1>
-      <div class="dashboard-section">
-        <h2 class="dashboard-section-title">{{ t("Vocabulary") }}</h2>
-        <nav class="language-grid" :aria-label="t('Vocabulary lists by language')">
-          <button
-            v-for="value in vocabularyLanguages"
-            :key="`vocab-${value}`"
-            type="button"
-            class="language-card"
-            :aria-label="languageName(value)"
-            @click="openVocabulary(value)"
-          >
-            <span class="language-icon" :lang="value" aria-hidden="true">{{ { en: 'Aa', ja: 'あ' }[value] }}</span>
-            <span class="language-card-name">{{ languageName(value) }}</span>
-          </button>
-        </nav>
-      </div>
-      <div class="dashboard-section">
-        <h2 class="dashboard-section-title">{{ t("Expressions") }}</h2>
-        <nav class="language-grid" :aria-label="t('Expression lists by language')">
-          <button
-            v-for="value in ['en', 'zh', 'ja'] as const"
-            :key="`expr-${value}`"
-            type="button"
-            class="language-card"
-            :aria-label="languageName(value)"
-            @click="openExpressions(value)"
-          >
-            <span class="language-icon" :lang="value" aria-hidden="true">{{ { en: 'Aa', ja: 'あ', zh: '文' }[value] }}</span>
-            <span class="language-card-name">{{ languageName(value) }}</span>
-          </button>
-        </nav>
-      </div>
+      <p class="muted">{{ t("Choose a category to start learning.") }}</p>
+      <nav class="language-grid" :aria-label="t('Study categories')">
+        <button
+          type="button"
+          class="language-card"
+          :aria-label="t('Vocabulary')"
+          @click="openVocabularyLanguages"
+        >
+          <span class="language-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4Z" />
+              <path d="M5 18h14M9 8h6M9 12h4" />
+            </svg>
+          </span>
+          <span class="language-card-name">{{ t("Vocabulary") }}</span>
+        </button>
+        <button
+          type="button"
+          class="language-card"
+          :aria-label="t('Expression')"
+          @click="openExpressionLanguages"
+        >
+          <span class="language-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              <path d="M8 9h8M8 13h5" />
+            </svg>
+          </span>
+          <span class="language-card-name">{{ t("Expression") }}</span>
+        </button>
+      </nav>
+    </template>
+    <template v-else-if="view.kind === 'vocabulary-languages'">
+      <h1 tabindex="-1">{{ t("Vocabulary") }}</h1>
+      <p class="muted">{{ t("Choose a language to browse exam vocabulary.") }}</p>
+      <nav class="language-grid" :aria-label="t('Vocabulary lists by language')">
+        <button
+          v-for="value in vocabularyLanguages"
+          :key="`vocab-${value}`"
+          type="button"
+          class="language-card"
+          :aria-label="languageName(value)"
+          @click="openVocabulary(value)"
+        >
+          <span class="language-icon" :lang="value" aria-hidden="true">{{ { en: 'Aa', ja: 'あ' }[value] }}</span>
+          <span class="language-card-name">{{ languageName(value) }}</span>
+        </button>
+      </nav>
+    </template>
+    <template v-else-if="view.kind === 'expression-languages'">
+      <h1 tabindex="-1">{{ t("Expression") }}</h1>
+      <p class="muted">{{ t("Choose a language to explore its expressions.") }}</p>
+      <nav class="language-grid" :aria-label="t('Expression lists by language')">
+        <button
+          v-for="value in ['en', 'ja', 'zh'] as const"
+          :key="`expr-${value}`"
+          type="button"
+          class="language-card"
+          :aria-label="languageName(value)"
+          @click="openExpressions(value)"
+        >
+          <span class="language-icon" :lang="value" aria-hidden="true">{{ { en: 'Aa', ja: 'あ', zh: '文' }[value] }}</span>
+          <span class="language-card-name">{{ languageName(value) }}</span>
+        </button>
+      </nav>
     </template>
     <template v-else-if="view.kind === 'vocabulary'">
       <h1 tabindex="-1">{{ t('{language} vocabulary', { language: languageName(view.language) }) }}</h1>

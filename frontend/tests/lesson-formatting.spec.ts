@@ -41,6 +41,10 @@ async function fixture(
   );
   await page.goto("/");
   await page
+    .getByRole("navigation", { name: "Study categories" })
+    .getByRole("button", { name: "Expression", exact: true })
+    .click();
+  await page
     .getByRole("navigation", { name: "Expression lists by language" })
     .getByRole("button", { name: ({ en: "English", ja: "Japanese", zh: "Chinese" } as const)[lesson.language as Lesson["language"]], exact: true })
     .click();

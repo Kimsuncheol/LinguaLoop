@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { t } from "../services/appLanguage";
 import type { LibraryView } from "../services/navigation";
-withDefaults(
+const props = withDefaults(
   defineProps<{
     label?: string;
     showHeading?: boolean;
@@ -10,6 +11,14 @@ withDefaults(
   }>(),
   { showHeading: true, savedView: null },
 );
+const cardCount = computed(() => {
+  const view = props.savedView;
+  if (!view || view.kind === "dashboard" || view.kind === "review" || view.kind === "vocabulary-languages")
+    return 2;
+  if (view.kind === "expression-languages") return 3;
+  if (view.kind === "vocabulary") return view.language === "ja" ? 1 : 4;
+  return 2;
+});
 </script>
 <template>
   <div
@@ -26,34 +35,13 @@ withDefaults(
         <div class="skeleton"></div>
       </div>
     </template>
-    <template v-else-if="library && savedView?.kind === 'vocabulary'">
+    <template v-else-if="library">
       <div v-if="showHeading" aria-hidden="true" class="skeleton skeleton-heading"></div>
       <div v-if="showHeading" aria-hidden="true" class="skeleton skeleton-subtitle"></div>
       <div aria-hidden="true" class="language-grid">
-        <div v-for="n in (savedView.language === 'ja' ? 1 : 4)" :key="n" class="language-card">
+        <div v-for="n in cardCount" :key="n" class="language-card">
           <div class="language-icon skeleton"></div>
           <div class="skeleton"></div>
-        </div>
-      </div>
-    </template>
-    <template v-else-if="library">
-      <div v-if="showHeading" aria-hidden="true" class="skeleton skeleton-heading"></div>
-      <div aria-hidden="true" class="dashboard-section">
-        <div class="skeleton skeleton-section-title"></div>
-        <div class="language-grid">
-          <div v-for="n in 2" :key="`v-${n}`" class="language-card">
-            <div class="language-icon skeleton"></div>
-            <div class="skeleton"></div>
-          </div>
-        </div>
-      </div>
-      <div aria-hidden="true" class="dashboard-section">
-        <div class="skeleton skeleton-section-title"></div>
-        <div class="language-grid">
-          <div v-for="n in 3" :key="`e-${n}`" class="language-card">
-            <div class="language-icon skeleton"></div>
-            <div class="skeleton"></div>
-          </div>
         </div>
       </div>
     </template>

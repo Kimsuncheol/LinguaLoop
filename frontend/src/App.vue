@@ -44,6 +44,8 @@ function readGuestPanel(): PanelView | null {
     case 'appearance':
     case 'app-language':
     case 'review':
+    case 'review-vocabulary':
+    case 'review-expression':
       return value;
     default: return null;
   }
@@ -77,9 +79,11 @@ function openPanel(panel: PanelView) {
 }
 const initialLibraryView = computed(() => peekSavedLibraryView());
 const currentView = computed(() => guestPanel.value ?? library.value?.view.kind);
+const isReviewKind = (value: string | undefined) =>
+  value === 'review' || value === 'review-vocabulary' || value === 'review-expression';
 const activeTab = computed(() => {
   const current = currentView.value;
-  if (current === 'review' || library.value?.fromReview) return 'Review';
+  if (isReviewKind(current) || library.value?.fromReview) return 'Review';
   if (current === 'settings' || current === 'appearance' || current === 'app-language') return 'Settings';
   return 'Library';
 });
@@ -221,7 +225,13 @@ async function signOut() {
       <AppLanguage v-if="guestPanel === 'app-language'" />
       <AppearanceView v-else-if="guestPanel === 'appearance'" />
       <SettingsView v-else-if="guestPanel === 'settings'" @open="openPanel" />
-      <ReviewView v-else-if="guestPanel === 'review'" signed-out @library="goHome" />
+      <ReviewView
+        v-else-if="guestPanel === 'review' || guestPanel === 'review-vocabulary' || guestPanel === 'review-expression'"
+        :mode="guestPanel === 'review-vocabulary' ? 'vocabulary' : guestPanel === 'review-expression' ? 'expression' : 'hub'"
+        signed-out
+        @select="(kind) => openPanel(kind === 'vocabulary' ? 'review-vocabulary' : 'review-expression')"
+        @library="goHome"
+      />
       <LoadingSkeleton v-else-if="loading" library :saved-view="initialLibraryView" :label="t('Loading your session')" />
       <div v-else-if="error" role="alert" class="error">
         <p>{{ t(error) }}</p>
