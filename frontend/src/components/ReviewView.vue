@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { t } from "../services/appLanguage";
 import { languageName, type Language } from "../services/lessons";
 import { reviewKey, type SavedExpression } from "../services/review";
@@ -13,6 +13,9 @@ const props = withDefaults(defineProps<{
 const filter = defineModel<Language | "all">("filter", { default: "all" });
 const emit = defineEmits<{ library: []; browse: [language: Language]; retry: []; open: [item: SavedExpression] }>();
 const languages = ["en", "zh", "ja"] as const;
+const vocabularyLanguages = ["en", "ja"] as const;
+const reviewKind = ref<"expression" | "vocabulary">("expression");
+const vocabularyFilter = ref<"en" | "ja" | "all">("all");
 const selectedLanguage = computed(() =>
   filter.value === "all" || props.signedOut ? "" : languageName(filter.value),
 );
@@ -29,6 +32,29 @@ const visibleItems = computed(() => props.items.filter(
   <section class="view review-view">
     <h1 tabindex="-1">{{ t('Review') }}</h1>
 
+    <div class="review-filters" role="group" :aria-label="t('Review type')">
+      <button
+        v-for="option in (['vocabulary', 'expression'] as const)" :key="option" type="button"
+        class="review-pill" :aria-pressed="reviewKind === option"
+        @click="reviewKind = option"
+      >{{ t(option === 'vocabulary' ? 'Vocabulary' : 'Expression') }}</button>
+    </div>
+
+    <template v-if="reviewKind === 'vocabulary'">
+      <div class="review-filters" role="group" :aria-label="t('Filter by language')">
+        <button
+          v-for="option in vocabularyLanguages" :key="option" type="button"
+          class="review-pill" :aria-pressed="vocabularyFilter === option"
+          @click="vocabularyFilter = vocabularyFilter === option ? 'all' : option"
+        >{{ languageName(option) }}</button>
+      </div>
+      <div class="review-empty-card">
+        <h2>{{ t('No saved vocabulary yet') }}</h2>
+        <p class="muted">{{ signedOut ? t('Sign in to see your review list.') : t('Vocabulary you study will appear here.') }}</p>
+      </div>
+    </template>
+
+    <template v-else>
     <div class="review-filters" role="group" :aria-label="t('Filter by language')">
       <button
         v-for="option in languages" :key="option" type="button"
@@ -75,5 +101,6 @@ const visibleItems = computed(() => props.items.filter(
         </svg>
       </button>
     </div>
+    </template>
   </section>
 </template>

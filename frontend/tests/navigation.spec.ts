@@ -493,3 +493,17 @@ test("vocabulary section navigates through English and Japanese exam categories 
   await expect(vocabularyNav(page).locator(".language-card")).toHaveCount(2);
   expect(await page.evaluate(() => history.state.lingualoop.depth)).toBe(0);
 });
+
+test("Review separates Vocabulary and Expression", async ({ page }) => {
+  await fixture(page);
+  await page.route("**/api/review", (route) => route.fulfill({ json: { items: [] } }));
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Review" }).click();
+  const type = page.getByRole("group", { name: "Review type" });
+  await expect(type.getByRole("button")).toHaveText(["Vocabulary", "Expression"]);
+  await expect(type.getByRole("button", { name: "Expression" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("group", { name: "Filter by language" }).getByRole("button")).toHaveText(["English", "Chinese", "Japanese"]);
+  await type.getByRole("button", { name: "Vocabulary" }).click();
+  await expect(page.getByRole("group", { name: "Filter by language" }).getByRole("button")).toHaveText(["English", "Japanese"]);
+  await expect(page.getByRole("heading", { name: "No saved vocabulary yet" })).toBeVisible();
+});
