@@ -10,6 +10,7 @@ import type { Language } from "./lessons";
 import {
   findVocabularyCourse,
   isTrackForCourse,
+  isValidLevelForTrack,
   isVocabularyLanguage,
   type VocabularyCourseId,
   type VocabularyLanguage,
@@ -33,6 +34,14 @@ export type LibraryView =
       kind: "vocabulary-course";
       language: VocabularyLanguage;
       course: VocabularyCourseId;
+    }
+  | {
+      kind: "vocabulary-day";
+      language: VocabularyLanguage;
+      course: VocabularyCourseId;
+      track: VocabularyTrackId;
+      level: string;
+      day: number;
     }
   | {
       kind: "vocabulary-entry";
@@ -87,6 +96,15 @@ function savedEntry(value: unknown): Entry | null {
     return e.depth > 0 && isVocabularyLanguage(v.language) ? e : null;
   if (v.kind === "vocabulary-course")
     return e.depth > 0 && findVocabularyCourse(v.language, v.course) ? e : null;
+  if (v.kind === "vocabulary-day")
+    return e.depth > 0 &&
+      isTrackForCourse(v.language, v.course, v.track) &&
+      isValidLevelForTrack(v.track, v.level) &&
+      Number.isInteger(v.day) &&
+      v.day >= 1 &&
+      v.day <= 500
+      ? e
+      : null;
   if (v.kind === "vocabulary-entry")
     return e.depth > 0 &&
       isTrackForCourse(v.language, v.course, v.track) &&

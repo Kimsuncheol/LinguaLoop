@@ -16,6 +16,8 @@ import {
   type PanelView,
 } from "../services/navigation";
 import {
+  WORDS_PER_DAY,
+  buildVocabDays,
   courseForTrack,
   findVocabularyCourse,
   formatIpa,
@@ -30,10 +32,12 @@ import {
 import {
   fetchVocabEntry,
   fetchVocabPage,
+  fetchVocabTracks,
   loadVocabReview,
   vocabReviewKey,
   type SavedVocabItem,
   type VocabEntry,
+  type VocabTrackSummary,
 } from "../services/vocabCatalog";
 import { loadReview, reviewKey, type SavedExpression } from "../services/review";
 import AppearanceView from "./AppearanceView.vue";
@@ -95,49 +99,86 @@ async function load() {
 
 interface CourseFilterState {
   track: VocabularyTrackId;
-  level: string | null;
-  query: string;
+  levelByTrack: Partial<Record<VocabularyTrackId, string>>;
 }
 
 const courseFilters = reactive<Record<VocabularyCourseId, CourseFilterState>>({
-  "korean-sat": { track: "csat", level: null, query: "" },
-  toeic: { track: "toeic", level: null, query: "" },
-  toefl: { track: "toefl", level: null, query: "" },
-  ielts: { track: "ielts", level: null, query: "" },
-  jlpt: { track: "jlpt", level: null, query: "" },
+  "korean-sat": {
+    track: "csat",
+    levelByTrack: { csat: "1", "csat-idioms": "ch1" },
+  },
+  toeic: { track: "toeic", levelByTrack: { toeic: "1" } },
+  toefl: { track: "toefl", levelByTrack: { toefl: "1" } },
+  ielts: { track: "ielts", levelByTrack: { ielts: "A1" } },
+  jlpt: { track: "jlpt", levelByTrack: { jlpt: "N5" } },
 });
 
-interface VocabListSlice {
+const trackSummaries = ref<VocabTrackSummary[]>([]);
+const tracksLoaded = ref(false);
+const tracksLoading = ref(false);
+const tracksError = ref("");
+let tracksController: AbortController | undefined;
+
+async function loadTracks(force = false) {
+  if (tracksLoading.value || (tracksLoaded.value && !force)) return;
+  tracksController?.abort();
+  const controller = new AbortController();
+  tracksController = controller;
+  tracksLoading.value = true;
+  tracksError.value = "";
+  try {
+    const result = await fetchVocabTracks(controller.signal);
+    if (controller.signal.aborted) return;
+    trackSummaries.value = result;
+    tracksLoaded.value = true;
+  } catch (cause) {
+    if (!controller.signal.aborted) {
+      tracksError.value = (cause as Error).message;
+    }
+  } finally {
+    if (tracksController === controller) {
+      tracksLoading.value = false;
+    }
+  }
+}
+
+interface VocabDaySlice {
   items: VocabEntry[];
-  next: number | null;
   loaded: boolean;
 }
 
-const vocabListCache = reactive<Record<string, VocabListSlice>>({});
+const vocabDayCache = reactive<Record<string, VocabDaySlice>>({});
 const vocabEntryCache = new Map<string, VocabEntry>();
-const vocabLoading = ref(false);
-const vocabError = ref("");
+const activeDayKey = ref("");
+const vocabDayLoading = ref(false);
+const vocabDayError = ref("");
 const selectedVocab = ref<VocabEntry | null>(null);
 const vocabDetailLoading = ref(false);
 const vocabDetailError = ref("");
-const searchInput = ref("");
-let vocabListController: AbortController | undefined;
+let vocabDayController: AbortController | undefined;
 let vocabDetailController: AbortController | undefined;
-let searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
 
 const activeCourseId = computed<VocabularyCourseId | null>(() => {
-  if (view.value.kind === "vocabulary-course" || view.value.kind === "vocabulary-entry") {
-    return view.value.course;
+  const current = view.value;
+  if (
+    current.kind === "vocabulary-course" ||
+    current.kind === "vocabulary-day" ||
+    current.kind === "vocabulary-entry"
+  ) {
+    return current.course;
   }
   return null;
 });
 
 const activeCourseDef = computed(() => {
+  const current = view.value;
   if (
-    (view.value.kind === "vocabulary-course" || view.value.kind === "vocabulary-entry") &&
+    (current.kind === "vocabulary-course" ||
+      current.kind === "vocabulary-day" ||
+      current.kind === "vocabulary-entry") &&
     activeCourseId.value
   ) {
-    return findVocabularyCourse(view.value.language, activeCourseId.value);
+    return findVocabularyCourse(current.language, activeCourseId.value);
   }
   return null;
 });
@@ -157,65 +198,92 @@ const activeTrackDef = computed(() => {
   );
 });
 
-function vocabSliceKey(filter: CourseFilterState): string {
-  return `${filter.track}\0${filter.level ?? ""}\0${filter.query.trim()}`;
-}
-
-function getOrCreateVocabSlice(filter: CourseFilterState): VocabListSlice {
-  const key = vocabSliceKey(filter);
-  if (!vocabListCache[key]) {
-    vocabListCache[key] = { items: [], next: 0, loaded: false };
-  }
-  return vocabListCache[key]!;
-}
-
-const activeVocabState = computed<VocabListSlice>(() => {
-  if (!activeCourseFilter.value) {
-    return { items: [], next: null, loaded: false };
-  }
-  return getOrCreateVocabSlice(activeCourseFilter.value);
+const activeLevel = computed<string>(() => {
+  const trackDef = activeTrackDef.value;
+  const filter = activeCourseFilter.value;
+  if (!trackDef || !filter) return "1";
+  const saved = filter.levelByTrack[trackDef.track];
+  return saved && trackDef.levels.includes(saved)
+    ? saved
+    : trackDef.levels[0]!;
 });
 
-async function loadVocab() {
-  const filter = activeCourseFilter.value;
-  if (!filter) return;
-  const slice = getOrCreateVocabSlice(filter);
-  if (vocabLoading.value || slice.next === null) return;
+const activeLevelDays = computed(() => {
+  const trackDef = activeTrackDef.value;
+  if (!trackDef || !tracksLoaded.value) return [];
+  const summary = trackSummaries.value.find(
+    (item) => item.track === trackDef.track,
+  );
+  const levelInfo = summary?.levels?.find(
+    (item) => String(item.level) === activeLevel.value,
+  );
+  return buildVocabDays(levelInfo?.count ?? 0, WORDS_PER_DAY);
+});
 
-  vocabListController?.abort();
+function daySliceKey(track: VocabularyTrackId, level: string, day: number): string {
+  return `${track}\0${level}\0${day}`;
+}
+
+function getOrCreateDaySlice(
+  track: VocabularyTrackId,
+  level: string,
+  day: number,
+): VocabDaySlice {
+  const key = daySliceKey(track, level, day);
+  if (!vocabDayCache[key]) {
+    vocabDayCache[key] = { items: [], loaded: false };
+  }
+  return vocabDayCache[key]!;
+}
+
+const activeDayItems = computed<VocabEntry[]>(() => {
+  if (!activeDayKey.value) return [];
+  return vocabDayCache[activeDayKey.value]?.items ?? [];
+});
+
+const activeDayLoaded = computed<boolean>(() => {
+  if (!activeDayKey.value) return false;
+  return Boolean(vocabDayCache[activeDayKey.value]?.loaded);
+});
+
+async function loadVocabDay(
+  track: VocabularyTrackId,
+  level: string,
+  day: number,
+  force = false,
+) {
+  const slice = getOrCreateDaySlice(track, level, day);
+  activeDayKey.value = daySliceKey(track, level, day);
+  if (slice.loaded && !force) return;
+
+  vocabDayController?.abort();
   const controller = new AbortController();
-  vocabListController = controller;
-  vocabLoading.value = true;
-  vocabError.value = "";
-  const requestedTrack = filter.track;
-  const requestedLevel = filter.level;
-  const requestedQuery = filter.query.trim();
+  vocabDayController = controller;
+  vocabDayLoading.value = true;
+  vocabDayError.value = "";
+  const offset = (day - 1) * WORDS_PER_DAY;
 
   try {
     const result = await fetchVocabPage({
-      track: requestedTrack,
-      level: requestedLevel,
-      query: requestedQuery,
-      offset: slice.next,
-      limit: 24,
+      track,
+      level,
+      offset,
+      limit: WORDS_PER_DAY,
       signal: controller.signal,
     });
     if (controller.signal.aborted) return;
+    slice.items = result.items;
+    slice.loaded = true;
     for (const item of result.items) {
       vocabEntryCache.set(`${item.track}:${item.id}`, item);
-      if (!slice.items.some((existing) => existing.id === item.id)) {
-        slice.items.push(item);
-      }
     }
-    slice.next = result.nextOffset;
-    slice.loaded = true;
   } catch (cause) {
     if (!controller.signal.aborted) {
-      vocabError.value = (cause as Error).message;
+      vocabDayError.value = (cause as Error).message;
     }
   } finally {
-    if (vocabListController === controller) {
-      vocabLoading.value = false;
+    if (vocabDayController === controller) {
+      vocabDayLoading.value = false;
     }
   }
 }
@@ -224,64 +292,26 @@ function selectVocabTrack(track: VocabularyTrackId) {
   const filter = activeCourseFilter.value;
   if (!filter || filter.track === track) return;
   filter.track = track;
-  filter.level = null;
-  vocabError.value = "";
-  const slice = getOrCreateVocabSlice(filter);
-  if (!slice.loaded) void loadVocab();
 }
 
-function selectVocabLevel(level: string | null) {
+function selectVocabLevel(level: string) {
   const filter = activeCourseFilter.value;
-  if (!filter) return;
-  const nextLevel = filter.level === level ? null : level;
-  if (filter.level === nextLevel) return;
-  filter.level = nextLevel;
-  vocabError.value = "";
-  const slice = getOrCreateVocabSlice(filter);
-  if (!slice.loaded) void loadVocab();
+  const trackDef = activeTrackDef.value;
+  if (!filter || !trackDef) return;
+  filter.levelByTrack[trackDef.track] = level;
 }
 
-function applySearchQuery(value: string) {
-  clearTimeout(searchDebounceTimer);
-  const filter = activeCourseFilter.value;
-  if (!filter) return;
-  const trimmed = value.trim();
-  if (filter.query === trimmed) return;
-  filter.query = trimmed;
-  vocabError.value = "";
-  const slice = getOrCreateVocabSlice(filter);
-  if (!slice.loaded) void loadVocab();
-}
+const dayHeadingContext = computed(() => {
+  if (view.value.kind !== "vocabulary-day") return "";
+  const course = vocabularyCourseName(view.value.course);
+  const subTrack = view.value.track === "csat-idioms" ? t("Idioms") : null;
+  return [course, subTrack, formatVocabLevel(view.value.level)]
+    .filter(Boolean)
+    .join(" · ");
+});
 
-function onSearchInput(event: Event) {
-  const value = (event.target as HTMLInputElement).value;
-  searchInput.value = value;
-  clearTimeout(searchDebounceTimer);
-  searchDebounceTimer = setTimeout(() => {
-    applySearchQuery(value);
-  }, 240);
-}
-
-function clearVocabFilters() {
-  clearTimeout(searchDebounceTimer);
-  const filter = activeCourseFilter.value;
-  if (!filter) return;
-  searchInput.value = "";
-  filter.query = "";
-  filter.level = null;
-  vocabError.value = "";
-  const slice = getOrCreateVocabSlice(filter);
-  if (!slice.loaded) void loadVocab();
-}
-
-function refreshCurrentVocab() {
-  const filter = activeCourseFilter.value;
-  if (!filter) return;
-  const slice = getOrCreateVocabSlice(filter);
-  slice.items = [];
-  slice.next = 0;
-  slice.loaded = false;
-  void loadVocab();
+function wordCountLabel(count: number): string {
+  return count === 1 ? t("1 word") : t("{count} words", { count });
 }
 
 const savedItems = ref<SavedExpression[]>([]);
@@ -361,16 +391,18 @@ const fromReview = computed(
 async function restoreView(target: LibraryView) {
   listController?.abort();
   detailController?.abort();
-  vocabListController?.abort();
+  tracksController?.abort();
+  vocabDayController?.abort();
   vocabDetailController?.abort();
-  clearTimeout(searchDebounceTimer);
   loading.value = false;
   detailLoading.value = false;
-  vocabLoading.value = false;
+  tracksLoading.value = false;
+  vocabDayLoading.value = false;
   vocabDetailLoading.value = false;
   error.value = "";
   detailError.value = "";
-  vocabError.value = "";
+  tracksError.value = "";
+  vocabDayError.value = "";
   vocabDetailError.value = "";
   selected.value = null;
   selectedVocab.value = null;
@@ -381,10 +413,14 @@ async function restoreView(target: LibraryView) {
     return;
   }
   if (target.kind === "vocabulary-course") {
+    if (!tracksLoaded.value) await loadTracks();
+    return;
+  }
+  if (target.kind === "vocabulary-day") {
     const filter = courseFilters[target.course];
-    searchInput.value = filter.query;
-    const slice = getOrCreateVocabSlice(filter);
-    if (!slice.loaded) await loadVocab();
+    filter.track = target.track;
+    filter.levelByTrack[target.track] = target.level;
+    await loadVocabDay(target.track, target.level, target.day);
     return;
   }
   if (target.kind === "vocabulary-entry") {
@@ -462,6 +498,17 @@ function openVocabularyCourse(
 ) {
   navigate({ kind: "vocabulary-course", language: value, course });
 }
+function openVocabularyDay(day: number) {
+  if (view.value.kind !== "vocabulary-course" || !activeTrackDef.value) return;
+  navigate({
+    kind: "vocabulary-day",
+    language: view.value.language,
+    course: view.value.course,
+    track: activeTrackDef.value.track,
+    level: activeLevel.value,
+    day,
+  });
+}
 function openVocabEntry(item: Pick<VocabEntry, "id" | "track" | "language">) {
   navigate({
     kind: "vocabulary-entry",
@@ -517,49 +564,6 @@ watch(
   { flush: "post" },
 );
 
-const loadMoreVocabTarget = ref<HTMLElement | null>(null);
-let loadMoreVocabObserver: IntersectionObserver | undefined;
-watch(
-  [
-    loadMoreVocabTarget,
-    vocabLoading,
-    vocabError,
-    () => activeVocabState.value.next,
-    () => activeVocabState.value.items.length,
-    () => view.value.kind,
-  ],
-  () => {
-    loadMoreVocabObserver?.disconnect();
-    loadMoreVocabObserver = undefined;
-    if (
-      !loadMoreVocabTarget.value ||
-      vocabLoading.value ||
-      vocabError.value ||
-      view.value.kind !== "vocabulary-course" ||
-      activeVocabState.value.next === null ||
-      !activeVocabState.value.loaded ||
-      !activeVocabState.value.items.length ||
-      typeof IntersectionObserver === "undefined"
-    )
-      return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (
-          loadMoreVocabObserver === observer &&
-          entries.some((item) => item.isIntersecting) &&
-          !vocabError.value &&
-          view.value.kind === "vocabulary-course"
-        )
-          void loadVocab();
-      },
-      { rootMargin: "0px 0px 240px 0px" },
-    );
-    loadMoreVocabObserver = observer;
-    loadMoreVocabObserver.observe(loadMoreVocabTarget.value);
-  },
-  { flush: "post" },
-);
-
 function openPanel(kind: PanelView) {
   navigate({ kind, language: language.value });
 }
@@ -567,12 +571,11 @@ defineExpose({ home, openPanel, view, fromReview });
 
 onUnmounted(() => {
   loadMoreObserver?.disconnect();
-  loadMoreVocabObserver?.disconnect();
   listController?.abort();
   detailController?.abort();
-  vocabListController?.abort();
+  tracksController?.abort();
+  vocabDayController?.abort();
   vocabDetailController?.abort();
-  clearTimeout(searchDebounceTimer);
 });
 </script>
 <template>
@@ -610,7 +613,11 @@ onUnmounted(() => {
     @open-vocab="openVocabEntry"
   />
   <BackToTop
-    v-if="view.kind === 'expressions' || view.kind === 'vocabulary-course'"
+    v-if="
+      view.kind === 'expressions' ||
+      view.kind === 'vocabulary-course' ||
+      view.kind === 'vocabulary-day'
+    "
   />
   <ExitConfirmation
     :open="exitRequested"
@@ -626,6 +633,7 @@ onUnmounted(() => {
       view.kind === 'expression-languages' ||
       view.kind === 'vocabulary' ||
       view.kind === 'vocabulary-course' ||
+      view.kind === 'vocabulary-day' ||
       view.kind === 'vocabulary-entry' ||
       view.kind === 'expressions' ||
       view.kind === 'lesson'
@@ -637,14 +645,12 @@ onUnmounted(() => {
         view.kind === 'vocabulary-languages' ||
         view.kind === 'expression-languages',
       'vocabulary-view': view.kind === 'vocabulary',
-      'vocabulary-course-view': view.kind === 'vocabulary-course',
+      'vocabulary-course-view':
+        view.kind === 'vocabulary-course' || view.kind === 'vocabulary-day',
       'expression-list':
-        view.kind === 'expressions' || view.kind === 'vocabulary-course',
+        view.kind === 'expressions' || view.kind === 'vocabulary-day',
       'loading-more':
-        (view.kind === 'expressions' && loading && state.items.length > 0) ||
-        (view.kind === 'vocabulary-course' &&
-          vocabLoading &&
-          activeVocabState.items.length > 0),
+        view.kind === 'expressions' && loading && state.items.length > 0,
     }"
     :aria-label="t('Lesson library')"
   >
@@ -768,57 +774,66 @@ onUnmounted(() => {
 
         <div class="review-filters vocab-level-filters" role="group" :aria-label="t('Filter by level')">
           <button
-            type="button"
-            class="review-pill"
-            :aria-pressed="activeCourseFilter.level === null"
-            @click="selectVocabLevel(null)"
-          >{{ t("All") }}</button>
-          <button
             v-for="lvl in activeTrackDef.levels"
             :key="lvl"
             type="button"
             class="review-pill"
-            :aria-pressed="activeCourseFilter.level === lvl"
+            :aria-pressed="activeLevel === lvl"
             @click="selectVocabLevel(lvl)"
           >{{ formatVocabLevel(lvl) }}</button>
         </div>
-
-        <form class="vocab-search-bar" role="search" @submit.prevent="applySearchQuery(searchInput)">
-          <svg class="vocab-search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <input
-            type="search"
-            class="vocab-search-input"
-            :value="searchInput"
-            maxlength="100"
-            :placeholder="t('Search words or meanings')"
-            :aria-label="t('Search vocabulary')"
-            @input="onSearchInput"
-          />
-          <button
-            v-if="searchInput"
-            type="button"
-            class="vocab-search-clear"
-            :aria-label="t('Clear search')"
-            @click="
-              searchInput = '';
-              applySearchQuery('');
-            "
-          >×</button>
-        </form>
       </div>
 
       <LoadingSkeleton
-        v-if="vocabLoading && !activeVocabState.items.length"
+        v-if="tracksLoading && !tracksLoaded"
+        days
         :show-heading="false"
-        :label="t('Loading {course} vocabulary', { course: vocabularyCourseName(view.course) })"
+        :label="t('Loading {course} days', { course: vocabularyCourseName(view.course) })"
       />
 
-      <div v-if="activeVocabState.items.length" class="lesson-grid">
+      <div v-else-if="tracksError" role="alert" class="error">
+        <p>{{ t(tracksError) }}</p>
+        <button type="button" class="secondary" @click="loadTracks(true)">{{ t("Try again") }}</button>
+      </div>
+
+      <nav
+        v-else-if="activeLevelDays.length"
+        class="vocab-day-grid"
+        :aria-label="t('{course} {level} days', { course: vocabularyCourseName(view.course), level: formatVocabLevel(activeLevel) })"
+      >
         <button
-          v-for="item in activeVocabState.items"
+          v-for="bucket in activeLevelDays"
+          :key="`${activeTrackDef.track}:${activeLevel}:${bucket.day}`"
+          type="button"
+          class="vocab-day-card"
+          @click="openVocabularyDay(bucket.day)"
+        >
+          <strong class="vocab-day-title">{{ t("Day {day}", { day: bucket.day }) }}</strong>
+          <span class="vocab-day-count">{{ wordCountLabel(bucket.count) }}</span>
+        </button>
+      </nav>
+
+      <div v-else-if="tracksLoaded" class="empty vocabulary-empty">
+        <h2>{{ t("No vocabulary data yet") }}</h2>
+        <p class="muted">{{ t("No days available for this level yet.") }}</p>
+        <button type="button" class="secondary vocab-empty-action" @click="loadTracks(true)">{{ t("Refresh vocabulary") }}</button>
+      </div>
+    </template>
+
+    <template v-else-if="view.kind === 'vocabulary-day'">
+      <p class="eyebrow vocabulary-eyebrow">{{ dayHeadingContext }}</p>
+      <h1 tabindex="-1">{{ t("Day {day}", { day: view.day }) }}</h1>
+      <p v-if="activeDayItems.length" class="muted vocab-day-summary">{{ wordCountLabel(activeDayItems.length) }}</p>
+
+      <LoadingSkeleton
+        v-if="vocabDayLoading && !activeDayItems.length"
+        :show-heading="false"
+        :label="t('Loading Day {day} vocabulary', { day: view.day })"
+      />
+
+      <div v-if="activeDayItems.length" class="lesson-grid">
+        <button
+          v-for="item in activeDayItems"
           :key="`${item.track}:${item.id}`"
           type="button"
           class="lesson-card vocab-card"
@@ -837,40 +852,19 @@ onUnmounted(() => {
         </button>
       </div>
 
-      <LoadingSkeleton
-        v-if="vocabLoading && activeVocabState.items.length"
-        :show-heading="false"
-        :label="t('Loading more vocabulary')"
-      />
-
-      <div v-if="vocabError" role="alert" class="error">
-        <p>{{ t(vocabError) }}</p>
-        <button type="button" class="secondary" @click="loadVocab">{{ t("Try again") }}</button>
+      <div v-if="vocabDayError" role="alert" class="error">
+        <p>{{ t(vocabDayError) }}</p>
+        <button type="button" class="secondary" @click="loadVocabDay(view.track, view.level, view.day, true)">{{ t("Try again") }}</button>
       </div>
 
       <div
-        v-else-if="activeVocabState.loaded && !activeVocabState.items.length && !vocabLoading"
+        v-else-if="activeDayLoaded && !activeDayItems.length && !vocabDayLoading"
         class="empty vocabulary-empty"
       >
-        <template v-if="activeCourseFilter.query || activeCourseFilter.level">
-          <h2>{{ t("No matching vocabulary") }}</h2>
-          <p class="muted">{{ t("Try a different search term or level filter.") }}</p>
-          <button type="button" class="secondary vocab-empty-action" @click="clearVocabFilters">{{ t("Clear filters") }}</button>
-        </template>
-        <template v-else>
-          <h2>{{ t("No vocabulary data yet") }}</h2>
-          <p class="muted">{{ t("{course} vocabulary isn’t available yet. Check back soon.", { course: vocabularyCourseName(view.course) }) }}</p>
-          <button type="button" class="secondary vocab-empty-action" @click="refreshCurrentVocab">{{ t("Refresh vocabulary") }}</button>
-        </template>
+        <h2>{{ t("No vocabulary data yet") }}</h2>
+        <p class="muted">{{ t("{course} vocabulary isn’t available yet. Check back soon.", { course: vocabularyCourseName(view.course) }) }}</p>
+        <button type="button" class="secondary vocab-empty-action" @click="loadVocabDay(view.track, view.level, view.day, true)">{{ t("Refresh vocabulary") }}</button>
       </div>
-
-      <button
-        v-if="!vocabLoading && !vocabError && activeVocabState.next !== null && activeVocabState.items.length"
-        ref="loadMoreVocabTarget"
-        type="button"
-        class="secondary load-more"
-        @click="loadVocab"
-      >{{ t("Load more vocabulary") }}</button>
     </template>
 
     <div
@@ -878,11 +872,11 @@ onUnmounted(() => {
       class="reader-workspace"
       :class="{ 'review-reader': fromReview }"
     >
-      <aside v-if="!fromReview && activeVocabState.items.length" class="lesson-sidebar" :aria-label="t('Words on this page')">
+      <aside v-if="!fromReview && activeDayItems.length" class="lesson-sidebar" :aria-label="t('Words on this page')">
         <div class="lesson-sidebar-scroll">
           <p class="eyebrow">{{ vocabularyCourseName(view.course) }}</p>
           <button
-            v-for="item in activeVocabState.items"
+            v-for="item in activeDayItems"
             :key="`${item.track}:${item.id}`"
             type="button"
             class="sidebar-lesson"

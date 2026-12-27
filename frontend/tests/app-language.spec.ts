@@ -5,24 +5,41 @@ async function fixture(page: Page, signedIn = false) {
   if (signedIn) {
     await page.route('**/api/review/vocab**', route => route.fulfill({ json: { items: [] } }));
     await page.route('**/api/review', route => route.fulfill({ json: { items: [] } }));
-    await page.route('**/api/vocab/**', route => route.fulfill({
-      json: {
-        items: [{
-          id: 'csat-1',
-          track: 'csat',
-          language: 'en',
-          level: '1',
-          headword: 'motivate',
-          reading: null,
-          ipa: 'ˈmoʊtɪveɪt',
-          pos: 'v.',
-          meaningKo: '동기를 부여하다',
-          meaningEn: null,
-          detail: {},
-        }],
-        nextOffset: null,
-      },
-    }));
+    await page.route('**/api/vocab/**', route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/api/vocab/tracks') {
+        return route.fulfill({
+          json: {
+            tracks: [{
+              track: 'csat',
+              titleKo: '수능 영단어',
+              language: 'en',
+              count: 45,
+              levels: [{ level: '1', count: 45 }],
+              updatedAt: null,
+            }],
+          },
+        });
+      }
+      return route.fulfill({
+        json: {
+          items: [{
+            id: 'csat-1',
+            track: 'csat',
+            language: 'en',
+            level: '1',
+            headword: 'motivate',
+            reading: null,
+            ipa: 'ˈmoʊtɪveɪt',
+            pos: 'v.',
+            meaningKo: '동기를 부여하다',
+            meaningEn: null,
+            detail: {},
+          }],
+          nextOffset: null,
+        },
+      });
+    });
   }
   await page.route('**/api/lessons**', route => {
     const url = new URL(route.request().url());
@@ -219,7 +236,13 @@ test('signed-in language settings survive reload and Back/Forward', async ({ pag
   await page.getByRole('navigation', { name: '영어 어휘 시험 목록' }).getByRole('button', { name: '수능', exact: true }).click();
   await expect(page.getByRole('heading', { name: '수능', exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: '수능 어휘 구분' }).getByRole('button')).toHaveText(['단어', '숙어']);
+  const days = page.getByRole('navigation', { name: '수능 Lv. 1 Day 목록' }).getByRole('button');
+  await expect(days).toHaveCount(2);
+  await expect(days.first()).toContainText('30개 어휘');
+  await days.first().click();
+  await expect(page.getByRole('heading', { name: 'Day 1', exact: true })).toBeVisible();
   await expect(page.locator('.vocab-card h2')).toHaveText('motivate');
+  await page.goBack();
   await page.goBack();
   await page.goBack();
   await page.goBack();

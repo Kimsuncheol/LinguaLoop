@@ -104,23 +104,54 @@ async function fixture(page: Page, lessonIds = ["first", "second", "slow"]) {
     const parts = url.pathname.split("/").filter(Boolean); // ["api", "vocab", track, id?, action?]
     const track = parts[2] || "csat";
     if (track === "tracks") {
-      return route.fulfill({ json: { tracks: [] } });
+      return route.fulfill({
+        json: {
+          tracks: [
+            {
+              track: "csat",
+              titleKo: "수능 영단어",
+              language: "en",
+              count: 95,
+              levels: [
+                { level: "1", count: 65 },
+                { level: "2", count: 30 },
+              ],
+              updatedAt: null,
+            },
+            {
+              track: "csat-idioms",
+              titleKo: "고등·수능 필수 숙어",
+              language: "en",
+              count: 72,
+              levels: [
+                { level: "ch1", count: 42 },
+                { level: "ch2", count: 30 },
+              ],
+              updatedAt: null,
+            },
+            {
+              track: "jlpt",
+              titleKo: "JLPT 일본어 단어",
+              language: "ja",
+              count: 70,
+              levels: [
+                { level: "N5", count: 40 },
+                { level: "N4", count: 30 },
+              ],
+              updatedAt: null,
+            },
+          ],
+        },
+      });
     }
     if (parts.length === 3) {
-      const q = (url.searchParams.get("q") || "").toLowerCase();
       const lvl = url.searchParams.get("level");
-      const all = [1, 2].map((i) => {
-        const base = vocabFixtureItem(track, i);
+      const offset = Number(url.searchParams.get("offset") || "0");
+      const items = [1, 2].map((i) => {
+        const base = vocabFixtureItem(track, offset + i);
         return lvl ? { ...base, level: lvl } : base;
       });
-      const filtered = q
-        ? all.filter(
-            (item) =>
-              item.headword.toLowerCase().includes(q) ||
-              item.meaningKo.toLowerCase().includes(q),
-          )
-        : all;
-      return route.fulfill({ json: { items: filtered, nextOffset: null } });
+      return route.fulfill({ json: { items, nextOffset: null } });
     }
     const id = parts[3]!;
     const index = Number(id.split("-").pop()) || 1;
@@ -578,24 +609,38 @@ test("vocabulary card navigates through English and Japanese exam tracks, filter
   await expect(page.getByRole("heading", { name: "Korean SAT", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /back/i })).toHaveCount(0);
 
-  // Korean SAT includes Words (Lv. 1–6) and Idioms (Ch. 1–4)
+  // Korean SAT includes Words (Lv. 1–6) and Idioms (Ch. 1–4) with Day selection and no searchbar
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
   const satCategory = page.getByRole("group", { name: "Korean SAT category" });
   await expect(satCategory.getByRole("button")).toHaveText(["Words", "Idioms"]);
-  await expect(page.locator(".vocab-card")).toHaveCount(2);
-  await expect(page.locator(".vocab-card").first()).toContainText("motivate 1");
-
-  // Search filter
-  await page.getByRole("searchbox", { name: "Search vocabulary" }).fill("motivate 2");
-  await expect(page.locator(".vocab-card")).toHaveCount(1);
-  await expect(page.locator(".vocab-card").first()).toContainText("motivate 2");
-  await page.getByRole("button", { name: "Clear search" }).click();
-  await expect(page.locator(".vocab-card")).toHaveCount(2);
+  await expect(page.getByRole("group", { name: "Filter by level" }).getByRole("button")).toHaveText([
+    "Lv. 1", "Lv. 2", "Lv. 3", "Lv. 4", "Lv. 5", "Lv. 6",
+  ]);
+  const csatDays = page.getByRole("navigation", { name: "Korean SAT Lv. 1 days" }).getByRole("button");
+  await expect(csatDays).toHaveCount(3);
+  await expect(csatDays.nth(0)).toContainText("Day 1");
+  await expect(csatDays.nth(0)).toContainText("30 words");
+  await expect(csatDays.nth(2)).toContainText("Day 3");
+  await expect(csatDays.nth(2)).toContainText("5 words");
 
   // Switch to Idioms sub-track under Korean SAT
   await satCategory.getByRole("button", { name: "Idioms", exact: true }).click();
   await expect(page.getByRole("group", { name: "Filter by level" }).getByRole("button")).toHaveText([
-    "All", "Ch. 1", "Ch. 2", "Ch. 3", "Ch. 4",
+    "Ch. 1", "Ch. 2", "Ch. 3", "Ch. 4",
   ]);
+  const idiomDays = page.getByRole("navigation", { name: "Korean SAT Ch. 1 days" }).getByRole("button");
+  await expect(idiomDays).toHaveCount(2);
+  await expect(idiomDays.nth(1)).toContainText("12 words");
+
+  // Open Day 1 -> shows that Day's word cards without a searchbar
+  await idiomDays.first().click();
+  await expect(page.getByRole("heading", { name: "Day 1", exact: true })).toBeVisible();
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+  await expect(page.locator(".vocab-card").first()).toContainText("because of 1");
+
+  // Reloading on Day 1 restores Day 1 cleanly
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Day 1", exact: true })).toBeVisible();
   await expect(page.locator(".vocab-card").first()).toContainText("because of 1");
 
   // Open word detail -> auto-saves to Review → Vocabulary when scrolled to end
@@ -618,7 +663,7 @@ test("vocabulary card navigates through English and Japanese exam tracks, filter
   await expect(page.getByRole("heading", { name: "because of 1", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Play audio", exact: true })).toBeVisible();
 
-  // Navigate to Japanese → JLPT
+  // Navigate to Japanese → JLPT → Day 2
   await page.getByRole("link", { name: "LinguaLoop home", exact: true }).click();
   await studyNav(page).getByRole("button", { name: "Vocabulary", exact: true }).click();
   await vocabularyNav(page).getByRole("button", { name: "Japanese", exact: true }).click();
@@ -627,9 +672,13 @@ test("vocabulary card navigates through English and Japanese exam tracks, filter
   await japaneseExams.click();
   await expect(page.getByRole("heading", { name: "JLPT", exact: true })).toBeVisible();
   await expect(page.getByRole("group", { name: "Filter by level" }).getByRole("button")).toHaveText([
-    "All", "N5", "N4", "N3", "N2", "N1",
+    "N5", "N4", "N3", "N2", "N1",
   ]);
-  await expect(page.locator(".vocab-card").first()).toContainText("単語1");
+  const jlptDays = page.getByRole("navigation", { name: "JLPT N5 days" }).getByRole("button");
+  await expect(jlptDays).toHaveCount(2);
+  await jlptDays.nth(1).click();
+  await expect(page.getByRole("heading", { name: "Day 2", exact: true })).toBeVisible();
+  await expect(page.locator(".vocab-card").first()).toContainText("単語31");
 
   await page.getByRole("link", { name: "LinguaLoop home", exact: true }).click();
   await expect(studyNav(page).locator(".language-card")).toHaveCount(2);

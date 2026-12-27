@@ -26,6 +26,20 @@ export interface VocabPage {
   nextOffset: number | null;
 }
 
+export interface VocabTrackLevelSummary {
+  level: string;
+  count: number;
+}
+
+export interface VocabTrackSummary {
+  track: VocabularyTrackId;
+  titleKo: string;
+  language: VocabularyLanguage;
+  count: number;
+  levels: VocabTrackLevelSummary[];
+  updatedAt: string | null;
+}
+
 export interface SavedVocabItem {
   id: string;
   track: VocabularyTrackId;
@@ -86,6 +100,18 @@ async function readJson<T>(
     );
   }
   return response.json();
+}
+
+export async function fetchVocabTracks(
+  signal?: AbortSignal,
+): Promise<VocabTrackSummary[]> {
+  const data = await readJson<{ tracks: VocabTrackSummary[] }>(
+    "/api/vocab/tracks",
+    "Vocabulary is unavailable right now. Please try again.",
+    "Vocabulary is unavailable right now. Please try again.",
+    signal,
+  );
+  return Array.isArray(data.tracks) ? data.tracks : [];
 }
 
 export function fetchVocabPage(options: {

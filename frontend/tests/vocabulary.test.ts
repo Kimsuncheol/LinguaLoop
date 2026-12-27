@@ -2,9 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { vocabularyItems } from "../src/services/vocabulary.ts";
 import {
+  WORDS_PER_DAY,
+  buildVocabDays,
   courseForTrack,
   formatIpa,
   formatVocabLevel,
+  isValidLevelForTrack,
 } from "../src/services/vocabularyCourses.ts";
 import { normalizeVocabDetail } from "../src/services/vocabCatalog.ts";
 
@@ -52,6 +55,16 @@ test("formats vocabulary levels, IPA slashes, and Korean SAT sub-track mapping",
   assert.equal(courseForTrack("csat"), "korean-sat");
   assert.equal(courseForTrack("csat-idioms"), "korean-sat");
   assert.equal(courseForTrack("ielts"), "ielts");
+  assert.equal(WORDS_PER_DAY, 30);
+  assert.deepEqual(buildVocabDays(65, 30), [
+    { day: 1, offset: 0, count: 30 },
+    { day: 2, offset: 30, count: 30 },
+    { day: 3, offset: 60, count: 5 },
+  ]);
+  assert.deepEqual(buildVocabDays(0, 30), []);
+  assert.equal(isValidLevelForTrack("csat", "1"), true);
+  assert.equal(isValidLevelForTrack("csat", "7"), false);
+  assert.equal(isValidLevelForTrack("jlpt", "N5"), true);
 });
 
 test("normalizes IELTS, dasi-public, CSAT idioms, and JLPT detail schemas", () => {

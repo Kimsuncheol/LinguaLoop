@@ -7,6 +7,7 @@ const props = withDefaults(
     label?: string;
     showHeading?: boolean;
     library?: boolean;
+    days?: boolean;
     savedView?: LibraryView | null;
   }>(),
   { showHeading: true, savedView: null },
@@ -42,7 +43,19 @@ const cardCount = computed(() => {
         </div>
       </div>
     </template>
-    <template v-else-if="library && savedView?.kind === 'vocabulary-course'">
+    <template v-else-if="days || (library && savedView?.kind === 'vocabulary-course')">
+      <template v-if="library">
+        <div aria-hidden="true" class="skeleton skeleton-eyebrow"></div>
+        <div v-if="showHeading" aria-hidden="true" class="skeleton skeleton-heading"></div>
+      </template>
+      <div aria-hidden="true" class="vocab-day-grid">
+        <div v-for="n in 8" :key="n" class="vocab-day-card vocab-day-skeleton">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      </div>
+    </template>
+    <template v-else-if="library && savedView?.kind === 'vocabulary-day'">
       <div aria-hidden="true" class="skeleton skeleton-eyebrow"></div>
       <div v-if="showHeading" aria-hidden="true" class="skeleton skeleton-heading"></div>
       <div aria-hidden="true" class="lesson-grid">

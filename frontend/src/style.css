@@ -686,49 +686,38 @@ h2 {
 .vocab-empty-action { margin-top: 16px; }
 .vocab-controls { display: grid; gap: 12px; margin: 16px 0 24px; }
 .vocab-controls .review-filters { margin-bottom: 0; }
-.vocab-search-bar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  max-width: 420px;
+.vocab-day-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
 }
-.vocab-search-icon {
-  position: absolute;
-  left: 14px;
-  color: var(--muted);
-  pointer-events: none;
+@media (max-width: 600px) {
+  .vocab-day-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-.vocab-search-input {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 40px 10px 40px;
+.vocab-day-card {
+  min-height: 76px;
+  padding: 14px 16px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--surface);
   color: var(--text);
-  font: inherit;
-  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  text-align: start;
 }
-.vocab-search-input::-webkit-search-cancel-button { display: none; }
-.vocab-search-input:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-.vocab-search-clear {
-  position: absolute;
-  right: 6px;
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  font-size: 18px;
-  line-height: 1;
-}
-.vocab-search-clear:hover { background: var(--surface-soft); color: var(--text); }
+.vocab-day-card:hover { background: var(--surface-soft); }
+.vocab-day-title { font-size: 17px; font-weight: 700; }
+.vocab-day-count { font-size: 13px; color: var(--muted); }
+.vocab-day-skeleton { gap: 8px; }
+.vocab-day-skeleton .skeleton:first-child { width: 48%; height: 20px; }
+.vocab-day-skeleton .skeleton:last-child { width: 34%; height: 14px; }
+.vocab-day-summary { margin: -8px 0 8px; }
 .vocab-card-meta {
   width: 100%;
   display: flex;

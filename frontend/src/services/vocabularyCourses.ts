@@ -28,6 +28,7 @@ export interface VocabularyCourse {
   tracks: readonly VocabularyTrackOption[];
 }
 
+export const WORDS_PER_DAY = 30;
 export const vocabularyLanguages: readonly VocabularyLanguage[] = ["en", "ja"];
 
 const numericLevels = ["1", "2", "3", "4", "5", "6"] as const;
@@ -123,6 +124,41 @@ export function isTrackForCourse(
   const course = findVocabularyCourse(language, courseId);
   if (!course || !isVocabularyTrackId(track)) return false;
   return course.tracks.some((option) => option.track === track);
+}
+
+export function isValidLevelForTrack(
+  track: VocabularyTrackId,
+  level: unknown,
+): level is string {
+  if (typeof level !== "string" || !level) return false;
+  for (const language of vocabularyLanguages) {
+    for (const course of vocabularyCoursesByLanguage[language]) {
+      const found = course.tracks.find((option) => option.track === track);
+      if (found) return found.levels.includes(level);
+    }
+  }
+  return false;
+}
+
+export interface VocabDayBucket {
+  day: number;
+  offset: number;
+  count: number;
+}
+
+export function buildVocabDays(
+  totalCount: number,
+  perDay = WORDS_PER_DAY,
+): VocabDayBucket[] {
+  if (!Number.isFinite(totalCount) || totalCount <= 0 || perDay <= 0) return [];
+  const totalDays = Math.ceil(totalCount / perDay);
+  const days: VocabDayBucket[] = [];
+  for (let i = 0; i < totalDays; i++) {
+    const offset = i * perDay;
+    const count = Math.min(perDay, totalCount - offset);
+    days.push({ day: i + 1, offset, count });
+  }
+  return days;
 }
 
 export function vocabularyCourseName(courseId: VocabularyCourseId): string {
