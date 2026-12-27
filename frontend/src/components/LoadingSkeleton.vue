@@ -49,7 +49,7 @@ const cardCount = computed(() => {
         <div v-if="showHeading" aria-hidden="true" class="skeleton skeleton-heading"></div>
       </template>
       <div aria-hidden="true" class="vocab-day-grid">
-        <div v-for="n in 8" :key="n" class="vocab-day-card vocab-day-skeleton">
+        <div v-for="n in 12" :key="n" class="vocab-day-card vocab-day-skeleton">
           <div class="skeleton"></div>
           <div class="skeleton"></div>
         </div>

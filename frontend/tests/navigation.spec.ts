@@ -111,9 +111,9 @@ async function fixture(page: Page, lessonIds = ["first", "second", "slow"]) {
               track: "csat",
               titleKo: "수능 영단어",
               language: "en",
-              count: 95,
+              count: 305,
               levels: [
-                { level: "1", count: 65 },
+                { level: "1", count: 275 },
                 { level: "2", count: 30 },
               ],
               updatedAt: null,
@@ -617,11 +617,29 @@ test("vocabulary card navigates through English and Japanese exam tracks, filter
     "Lv. 1", "Lv. 2", "Lv. 3", "Lv. 4", "Lv. 5", "Lv. 6",
   ]);
   const csatDays = page.getByRole("navigation", { name: "Korean SAT Lv. 1 days" }).getByRole("button");
-  await expect(csatDays).toHaveCount(3);
+  await expect(csatDays).toHaveCount(10);
   await expect(csatDays.nth(0)).toContainText("Day 1");
   await expect(csatDays.nth(0)).toContainText("30 words");
-  await expect(csatDays.nth(2)).toContainText("Day 3");
-  await expect(csatDays.nth(2)).toContainText("5 words");
+  await expect(csatDays.nth(9)).toContainText("Day 10");
+  await expect(csatDays.nth(9)).toContainText("5 words");
+
+  // Minimum 4 columns on narrow/mobile viewports, expanding to >4 columns on wide screens
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const rowCols = await csatDays.evaluateAll((nodes) => {
+      const firstY = Math.round(nodes[0]!.getBoundingClientRect().y);
+      return nodes.filter((n) => Math.round(n.getBoundingClientRect().y) === firstY).length;
+    });
+    expect(rowCols).toBe(4);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await page.setViewportSize({ width: 1180, height: 844 });
+  const wideRowCols = await csatDays.evaluateAll((nodes) => {
+    const firstY = Math.round(nodes[0]!.getBoundingClientRect().y);
+    return nodes.filter((n) => Math.round(n.getBoundingClientRect().y) === firstY).length;
+  });
+  expect(wideRowCols).toBeGreaterThan(4);
+  await page.setViewportSize({ width: 390, height: 844 });
 
   // Switch to Idioms sub-track under Korean SAT
   await satCategory.getByRole("button", { name: "Idioms", exact: true }).click();

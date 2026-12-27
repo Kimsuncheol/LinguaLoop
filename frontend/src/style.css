@@ -687,36 +687,35 @@ h2 {
 .vocab-controls { display: grid; gap: 12px; margin: 16px 0 24px; }
 .vocab-controls .review-filters { margin-bottom: 0; }
 .vocab-day-grid {
+  --vocab-day-gap: 8px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(128px, calc((100% - 3 * var(--vocab-day-gap) - 1px) / 4)), 1fr)
+  );
+  gap: var(--vocab-day-gap);
   margin: 24px 0;
 }
-@media (max-width: 600px) {
-  .vocab-day-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 .vocab-day-card {
-  min-height: 76px;
-  padding: 14px 16px;
+  min-height: 68px;
+  padding: 12px 8px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
   color: var(--text);
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   gap: 4px;
-  text-align: start;
+  text-align: center;
 }
 .vocab-day-card:hover { background: var(--surface-soft); }
-.vocab-day-title { font-size: 17px; font-weight: 700; }
-.vocab-day-count { font-size: 13px; color: var(--muted); }
-.vocab-day-skeleton { gap: 8px; }
-.vocab-day-skeleton .skeleton:first-child { width: 48%; height: 20px; }
-.vocab-day-skeleton .skeleton:last-child { width: 34%; height: 14px; }
+.vocab-day-title { font-size: 14px; font-weight: 700; line-height: 1.25; }
+.vocab-day-count { font-size: 11.5px; color: var(--muted); line-height: 1.25; }
+.vocab-day-skeleton { gap: 6px; }
+.vocab-day-skeleton .skeleton:first-child { width: 62%; height: 16px; }
+.vocab-day-skeleton .skeleton:last-child { width: 48%; height: 12px; }
 .vocab-day-summary { margin: -8px 0 8px; }
 .vocab-card-meta {
   width: 100%;

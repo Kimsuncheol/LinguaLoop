@@ -1,4 +1,4 @@
 {
-  "message": "Vocabulary tracks are now organized into 30-word Days by level.",
-  "messageKo": "어휘 학습이 레벨별 30개 단위 Day 선택 화면으로 구성되었습니다."
+  "message": "The Vocabulary Day grid now displays at least 4 columns on mobile and expands on larger screens.",
+  "messageKo": "어휘 Day 선택 화면이 모바일을 포함한 모든 화면에서 최소 4열 그리드로 표시됩니다."
 }
