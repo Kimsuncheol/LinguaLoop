@@ -2,7 +2,28 @@ import { test, expect, type Page } from '@playwright/test';
 async function fixture(page: Page, signedIn = false) {
   await page.addInitScript(() => localStorage.setItem('lingualoop-dismissed-release', '2099-01-01T00:00:00.000Z'));
   await page.route('**/api/auth/me', route => route.fulfill(signedIn ? { json: { id: 'fixture', name: 'Learner' } } : { status: 401, json: { error: 'unauthenticated' } }));
-  if (signedIn) await page.route('**/api/review', route => route.fulfill({ json: { items: [] } }));
+  if (signedIn) {
+    await page.route('**/api/review/vocab**', route => route.fulfill({ json: { items: [] } }));
+    await page.route('**/api/review', route => route.fulfill({ json: { items: [] } }));
+    await page.route('**/api/vocab/**', route => route.fulfill({
+      json: {
+        items: [{
+          id: 'csat-1',
+          track: 'csat',
+          language: 'en',
+          level: '1',
+          headword: 'motivate',
+          reading: null,
+          ipa: 'ˈmoʊtɪveɪt',
+          pos: 'v.',
+          meaningKo: '동기를 부여하다',
+          meaningEn: null,
+          detail: {},
+        }],
+        nextOffset: null,
+      },
+    }));
+  }
   await page.route('**/api/lessons**', route => {
     const url = new URL(route.request().url());
     const language = url.searchParams.get('language') || url.pathname.split('/')[3];
@@ -197,7 +218,8 @@ test('signed-in language settings survive reload and Back/Forward', async ({ pag
   await expect(page.getByRole('heading', { name: '영어 어휘', exact: true })).toBeVisible();
   await page.getByRole('navigation', { name: '영어 어휘 시험 목록' }).getByRole('button', { name: '수능', exact: true }).click();
   await expect(page.getByRole('heading', { name: '수능', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '아직 등록된 어휘가 없습니다', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: '수능 어휘 구분' }).getByRole('button')).toHaveText(['단어', '숙어']);
+  await expect(page.locator('.vocab-card h2')).toHaveText('motivate');
   await page.goBack();
   await page.goBack();
   await page.goBack();

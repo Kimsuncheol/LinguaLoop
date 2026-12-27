@@ -1,13 +1,16 @@
 import { ref, watch, type Ref } from "vue";
 import type { Lesson } from "./lessons";
 
-export function useStudyProgress(lesson: Lesson, end: Ref<HTMLElement | null>) {
+export function useEndpointStudyProgress(
+  path: string,
+  end: Ref<HTMLElement | null>,
+  onCompleted?: () => void,
+) {
   const studied = ref(false);
   const newlyStudied = ref(false);
   const failed = ref(false);
   let reachedEnd = false;
   let saving = false;
-  const path = `/api/lessons/${lesson.language}/${encodeURIComponent(lesson.id)}/study-progress`;
 
   async function markStudied() {
     if (!reachedEnd || studied.value || saving) return;
@@ -25,6 +28,7 @@ export function useStudyProgress(lesson: Lesson, end: Ref<HTMLElement | null>) {
       studied.value = result.studied;
       newlyStudied.value = result.showStudied;
       failed.value = !studied.value;
+      if (result.studied) onCompleted?.();
     } catch {
       failed.value = !studied.value;
     } finally {
@@ -47,4 +51,11 @@ export function useStudyProgress(lesson: Lesson, end: Ref<HTMLElement | null>) {
   }, { flush: "post" });
 
   return { newlyStudied, failed, markStudied };
+}
+
+export function useStudyProgress(lesson: Lesson, end: Ref<HTMLElement | null>) {
+  return useEndpointStudyProgress(
+    `/api/lessons/${lesson.language}/${encodeURIComponent(lesson.id)}/study-progress`,
+    end,
+  );
 }

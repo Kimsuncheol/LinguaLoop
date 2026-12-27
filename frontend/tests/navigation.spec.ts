@@ -27,10 +27,66 @@ function lesson(id: string, language = "en") {
     })),
   };
 }
+function vocabFixtureItem(track: string, index = 1) {
+  const isJa = track === "jlpt";
+  const isIdiom = track === "csat-idioms";
+  const level =
+    track === "jlpt"
+      ? "N5"
+      : track === "ielts"
+        ? "B2"
+        : isIdiom
+          ? "ch1"
+          : "1";
+  const headword = isJa
+    ? `単語${index}`
+    : isIdiom
+      ? `because of ${index}`
+      : `motivate ${index}`;
+  return {
+    id: `${track}-${index}`,
+    track,
+    language: isJa ? "ja" : "en",
+    level,
+    headword,
+    reading: isJa ? `たんご${index}` : null,
+    ipa: isJa || isIdiom ? null : "ˈmoʊtɪveɪt",
+    pos: isJa ? null : isIdiom ? "전치사" : "v.",
+    meaningKo: `한국어 뜻 ${index}`,
+    meaningEn: track === "ielts" || isJa ? `English meaning ${index}` : null,
+    detail: isJa
+      ? {
+          example_ja: "バラはいいにおいがする。",
+          example_ja_furigana: "バラはいい匂[にお]いがする。",
+          example_ko: "장미는 좋은 냄새가 나죠.",
+          example_en: "A rose smells sweet.",
+        }
+      : isIdiom
+        ? {
+            example_en: "The game stopped because of rain.",
+            example_ko: "비 때문에 경기가 멈췄어요.",
+          }
+        : {
+            senses: [
+              {
+                gloss: [`한국어 뜻 ${index}`],
+                examples: [
+                  {
+                    target: "Good coaches motivate players.",
+                    source: "좋은 코치는 선수들에게 동기를 부여한다.",
+                  },
+                ],
+              },
+            ],
+          },
+  };
+}
+
 async function fixture(page: Page, lessonIds = ["first", "second", "slow"]) {
   // Navigation checks dismiss release notices; snackbar behavior has its own suite.
   await page.addInitScript(() => localStorage.setItem("lingualoop-dismissed-release", "2099-01-01T00:00:00.000Z"));
   const control = { failed: false, release: () => {} };
+  const savedVocab: ReturnType<typeof vocabFixtureItem>[] = [];
   await page.route("**/back-sentinel", (route) =>
     route.fulfill({
       contentType: "text/html",
@@ -40,6 +96,46 @@ async function fixture(page: Page, lessonIds = ["first", "second", "slow"]) {
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({ json: { id: "fixture", name: "Learner" } }),
   );
+  await page.route("**/api/review/vocab**", (route) =>
+    route.fulfill({ json: { items: savedVocab } }),
+  );
+  await page.route("**/api/vocab/**", (route) => {
+    const url = new URL(route.request().url());
+    const parts = url.pathname.split("/").filter(Boolean); // ["api", "vocab", track, id?, action?]
+    const track = parts[2] || "csat";
+    if (track === "tracks") {
+      return route.fulfill({ json: { tracks: [] } });
+    }
+    if (parts.length === 3) {
+      const q = (url.searchParams.get("q") || "").toLowerCase();
+      const lvl = url.searchParams.get("level");
+      const all = [1, 2].map((i) => {
+        const base = vocabFixtureItem(track, i);
+        return lvl ? { ...base, level: lvl } : base;
+      });
+      const filtered = q
+        ? all.filter(
+            (item) =>
+              item.headword.toLowerCase().includes(q) ||
+              item.meaningKo.toLowerCase().includes(q),
+          )
+        : all;
+      return route.fulfill({ json: { items: filtered, nextOffset: null } });
+    }
+    const id = parts[3]!;
+    const index = Number(id.split("-").pop()) || 1;
+    const item = { ...vocabFixtureItem(track, index), id };
+    if (parts[4] === "study-progress") {
+      const already = savedVocab.some((s) => s.track === track && s.id === id);
+      if (route.request().method() === "PUT" && !already) {
+        savedVocab.unshift(item);
+      }
+      return route.fulfill({
+        json: { studied: true, showStudied: route.request().method() === "PUT" && !already },
+      });
+    }
+    return route.fulfill({ json: item });
+  });
   await page.route("**/api/lessons**", async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === "/api/lessons")
@@ -463,7 +559,7 @@ test("fresh dashboard asks before leaving and disarms for native Back if closing
   await expect(confirmation).toBeVisible();
 });
 
-test("vocabulary card navigates through English and Japanese exam categories to the empty-state view", async ({ page }) => {
+test("vocabulary card navigates through English and Japanese exam tracks, filters, detail, and Review saving", async ({ page }) => {
   await fixture(page);
   await page.goto("/");
   await expect(studyNav(page).getByRole("button")).toHaveText(["Vocabulary", "Expression"]);
@@ -480,31 +576,60 @@ test("vocabulary card navigates through English and Japanese exam categories to 
 
   await englishExams.filter({ hasText: "Korean SAT" }).click();
   await expect(page.getByRole("heading", { name: "Korean SAT", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "No vocabulary data yet", exact: true })).toBeVisible();
-  await expect(page.getByText("Korean SAT vocabulary isn’t available yet. Check back soon.")).toBeVisible();
   await expect(page.getByRole("button", { name: /back/i })).toHaveCount(0);
 
-  await page.emulateMedia({ colorScheme: "dark" });
-  await expect(page.locator(".vocabulary-empty")).toHaveCSS("background-color", "rgb(20, 20, 20)");
-  await page.emulateMedia({ colorScheme: "light" });
-  await expect(page.locator(".vocabulary-empty")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  // Korean SAT includes Words (Lv. 1–6) and Idioms (Ch. 1–4)
+  const satCategory = page.getByRole("group", { name: "Korean SAT category" });
+  await expect(satCategory.getByRole("button")).toHaveText(["Words", "Idioms"]);
+  await expect(page.locator(".vocab-card")).toHaveCount(2);
+  await expect(page.locator(".vocab-card").first()).toContainText("motivate 1");
 
+  // Search filter
+  await page.getByRole("searchbox", { name: "Search vocabulary" }).fill("motivate 2");
+  await expect(page.locator(".vocab-card")).toHaveCount(1);
+  await expect(page.locator(".vocab-card").first()).toContainText("motivate 2");
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(page.locator(".vocab-card")).toHaveCount(2);
+
+  // Switch to Idioms sub-track under Korean SAT
+  await satCategory.getByRole("button", { name: "Idioms", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Filter by level" }).getByRole("button")).toHaveText([
+    "All", "Ch. 1", "Ch. 2", "Ch. 3", "Ch. 4",
+  ]);
+  await expect(page.locator(".vocab-card").first()).toContainText("because of 1");
+
+  // Open word detail -> auto-saves to Review → Vocabulary when scrolled to end
+  await page.locator(".vocab-card").first().click();
+  await expect(page.getByRole("heading", { name: "because of 1", level: 1 })).toBeVisible();
+  await expect(page.getByText("The game stopped because of rain.")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator(".study-announcement")).toHaveText("Studied");
+
+  // Reloading preserves the vocabulary entry detail view
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Korean SAT", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "No vocabulary data yet", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "because of 1", level: 1 })).toBeVisible();
 
-  await page.goBack();
-  await expect(page.getByRole("heading", { name: "English vocabulary", exact: true })).toBeVisible();
-  await page.goBack();
-  await expect(vocabularyNav(page).locator(".language-card")).toHaveCount(2);
+  // Check Review → Vocabulary displays the newly studied entry and opens it
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Review" }).click();
+  await page.getByRole("navigation", { name: "Review categories" }).getByRole("button", { name: "Vocabulary", exact: true }).click();
+  await expect(page.locator(".review-open")).toHaveCount(1);
+  await expect(page.locator(".review-open").first()).toContainText("because of 1");
+  await page.locator(".review-open").first().click();
+  await expect(page.getByRole("heading", { name: "because of 1", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play audio", exact: true })).toBeVisible();
 
+  // Navigate to Japanese → JLPT
+  await page.getByRole("link", { name: "LinguaLoop home", exact: true }).click();
+  await studyNav(page).getByRole("button", { name: "Vocabulary", exact: true }).click();
   await vocabularyNav(page).getByRole("button", { name: "Japanese", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Japanese vocabulary", exact: true })).toBeVisible();
   const japaneseExams = page.getByRole("navigation", { name: "Japanese vocabulary categories" }).getByRole("button");
   await expect(japaneseExams).toHaveText(["JLPT"]);
   await japaneseExams.click();
   await expect(page.getByRole("heading", { name: "JLPT", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "No vocabulary data yet", exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Filter by level" }).getByRole("button")).toHaveText([
+    "All", "N5", "N4", "N3", "N2", "N1",
+  ]);
+  await expect(page.locator(".vocab-card").first()).toContainText("単語1");
 
   await page.getByRole("link", { name: "LinguaLoop home", exact: true }).click();
   await expect(studyNav(page).locator(".language-card")).toHaveCount(2);

@@ -9,9 +9,11 @@ import {
 import type { Language } from "./lessons";
 import {
   findVocabularyCourse,
+  isTrackForCourse,
   isVocabularyLanguage,
   type VocabularyCourseId,
   type VocabularyLanguage,
+  type VocabularyTrackId,
 } from "./vocabularyCourses";
 
 export type PanelView =
@@ -31,6 +33,13 @@ export type LibraryView =
       kind: "vocabulary-course";
       language: VocabularyLanguage;
       course: VocabularyCourseId;
+    }
+  | {
+      kind: "vocabulary-entry";
+      language: VocabularyLanguage;
+      course: VocabularyCourseId;
+      track: VocabularyTrackId;
+      id: string;
     }
   | { kind: "expressions"; language: Language }
   | { kind: PanelView; language: Language }
@@ -78,6 +87,13 @@ function savedEntry(value: unknown): Entry | null {
     return e.depth > 0 && isVocabularyLanguage(v.language) ? e : null;
   if (v.kind === "vocabulary-course")
     return e.depth > 0 && findVocabularyCourse(v.language, v.course) ? e : null;
+  if (v.kind === "vocabulary-entry")
+    return e.depth > 0 &&
+      isTrackForCourse(v.language, v.course, v.track) &&
+      typeof v.id === "string" &&
+      /^[A-Za-z0-9._-]{1,200}$/.test(v.id)
+      ? e
+      : null;
   if (
     [
       "vocabulary-languages",

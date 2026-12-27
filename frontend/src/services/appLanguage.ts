@@ -8,6 +8,7 @@ function read(): AppLanguage {
   catch { return 'system' }
 }
 function systemLanguage(): 'en' | 'ko' {
+  if (typeof navigator === 'undefined') return 'en'
   for (const language of navigator.languages || [navigator.language]) {
     if (/^ko(?:-|$)/i.test(language)) return 'ko'
     if (/^en(?:-|$)/i.test(language)) return 'en'
@@ -17,17 +18,19 @@ function systemLanguage(): 'en' | 'ko' {
 export const appLanguage = ref<AppLanguage>(read())
 const system = ref(systemLanguage())
 export const locale = computed(() => appLanguage.value === 'system' ? system.value : appLanguage.value)
-function apply() { document.documentElement.lang = locale.value }
+function apply() { if (typeof document !== 'undefined') document.documentElement.lang = locale.value }
 export function setAppLanguage(value: AppLanguage) {
   if (!valid(value)) return
   appLanguage.value = value
   try { localStorage.setItem(storageKey, value) } catch { /* Keep the in-memory choice. */ }
   apply()
 }
-window.addEventListener('languagechange', () => { system.value = systemLanguage(); apply() })
-window.addEventListener('storage', event => {
-  if (event.key === storageKey || event.key === null) { appLanguage.value = read(); apply() }
-})
+if (typeof window !== 'undefined') {
+  window.addEventListener('languagechange', () => { system.value = systemLanguage(); apply() })
+  window.addEventListener('storage', event => {
+    if (event.key === storageKey || event.key === null) { appLanguage.value = read(); apply() }
+  })
+}
 apply()
 
 // Source text belongs to the course; pass only interface messages to this catalog.
@@ -106,10 +109,38 @@ const korean: Record<string, string> = {
   'Share lesson': '레슨 공유', 'Lesson copied to clipboard': '레슨을 클립보드에 복사했어요', 'Copy this lesson text': '이 레슨 텍스트 복사하기',
   'Share website': '웹사이트 공유', 'Website link copied': '웹사이트 링크를 복사했어요', 'Copy website link': '웹사이트 링크 복사하기',
   'Vocabulary': '어휘', 'Expression': '표현', 'Review type': '복습 유형',
+  'Words': '단어', 'Idioms': '숙어',
+  'Korean SAT category': '수능 어휘 구분',
+  'Filter by level': '레벨별 필터',
+  'Search vocabulary': '어휘 검색',
+  'Search words or meanings': '단어나 뜻 검색',
+  'Clear search': '검색어 지우기',
+  'Clear filters': '필터 초기화',
+  'Loading {course} vocabulary': '{course} 어휘 불러오는 중',
+  'Loading more vocabulary': '어휘 더 불러오는 중',
+  'Loading vocabulary detail': '어휘 상세 내용 불러오는 중',
+  'Load more vocabulary': '어휘 더 보기',
+  'Refresh vocabulary': '어휘 새로고침',
+  'No matching vocabulary': '일치하는 어휘가 없습니다',
+  'Try a different search term or level filter.': '다른 검색어나 레벨 필터를 선택해 보세요.',
+  'Vocabulary is unavailable right now. Please try again.': '지금은 어휘 데이터를 불러올 수 없습니다. 다시 시도하세요.',
+  'This vocabulary entry is no longer available.': '이 어휘 항목은 더 이상 제공되지 않습니다.',
+  'Vocabulary detail': '어휘 상세',
+  'Share vocabulary': '어휘 공유',
+  'Vocabulary copied to clipboard': '어휘를 클립보드에 복사했어요',
+  'Copy this vocabulary text': '이 어휘 텍스트 복사하기',
+  'Words on this page': '이 페이지의 어휘',
+  'Meanings': '뜻',
+  'Collocations': '자주 쓰이는 표현',
+  'Word family': '파생어',
+  'Synonyms': '유의어',
+  'Antonyms': '반의어',
+  'Audio is unavailable right now.': '지금은 음성을 재생할 수 없습니다.',
   'No saved vocabulary yet': '아직 저장한 어휘가 없습니다',
   'No {language} vocabulary yet': '아직 저장한 {language} 어휘가 없습니다',
   'Browse vocabulary': '어휘 둘러보기',
   'Browse {language} vocabulary': '{language} 어휘 둘러보기',
+  'Reach the end of any word detail page to add it here automatically.': '어휘 상세 페이지를 끝까지 읽으면 여기에 자동으로 추가됩니다.',
   'Vocabulary you study will appear here.': '학습한 어휘가 여기에 표시됩니다.', 'Meaning': '뜻과 해설', 'Dialogue': '대화',
   'Expressions are unavailable for this lesson.': '이 학습 자료에는 표시할 표현이 없습니다.',
   'No examples supplied for this expression.': '이 표현에는 제공된 예문이 없습니다.',

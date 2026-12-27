@@ -13,7 +13,12 @@ const props = withDefaults(
 );
 const cardCount = computed(() => {
   const view = props.savedView;
-  if (!view || view.kind === "dashboard" || view.kind === "review" || view.kind === "vocabulary-languages")
+  if (
+    !view ||
+    view.kind === "dashboard" ||
+    view.kind === "review" ||
+    view.kind === "vocabulary-languages"
+  )
     return 2;
   if (view.kind === "expression-languages") return 3;
   if (view.kind === "vocabulary") return view.language === "ja" ? 1 : 4;
@@ -27,12 +32,25 @@ const cardCount = computed(() => {
     class="skeleton-view"
   >
     <span class="sr-only">{{ label || t("Loading view") }}</span>
-    <template v-if="library && savedView?.kind === 'vocabulary-course'">
+    <template v-if="library && (savedView?.kind === 'lesson' || savedView?.kind === 'vocabulary-entry')">
+      <div aria-hidden="true" class="detail-skeleton">
+        <div class="skeleton skeleton-heading"></div>
+        <div class="skeleton skeleton-subtitle"></div>
+        <div class="lesson-section lesson-section-skeleton">
+          <div class="skeleton skeleton-subtitle"></div>
+          <div v-for="line in 4" :key="line" class="skeleton"></div>
+        </div>
+      </div>
+    </template>
+    <template v-else-if="library && savedView?.kind === 'vocabulary-course'">
       <div aria-hidden="true" class="skeleton skeleton-eyebrow"></div>
       <div v-if="showHeading" aria-hidden="true" class="skeleton skeleton-heading"></div>
-      <div aria-hidden="true" class="vocabulary-empty-skeleton">
-        <div class="skeleton"></div>
-        <div class="skeleton"></div>
+      <div aria-hidden="true" class="lesson-grid">
+        <div v-for="n in 6" :key="n" class="skeleton-card">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
       </div>
     </template>
     <template v-else-if="library">

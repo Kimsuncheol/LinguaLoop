@@ -109,3 +109,56 @@ CREATE TABLE IF NOT EXISTS review_expressions (
     PRIMARY KEY (user_id, source, external_id),
     FOREIGN KEY (source, external_id) REFERENCES lesson_sources (source, external_id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS vocab_tracks (
+    slug text PRIMARY KEY,
+    title_ko text NOT NULL,
+    language text NOT NULL CHECK (language IN ('en', 'ja')),
+    entry_count integer NOT NULL DEFAULT 0,
+    levels jsonb NOT NULL DEFAULT '[]'::jsonb,
+    meta jsonb NOT NULL DEFAULT '{}'::jsonb,
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS vocab_entries (
+    track text NOT NULL REFERENCES vocab_tracks (slug) ON DELETE CASCADE,
+    external_id text NOT NULL,
+    language text NOT NULL CHECK (language IN ('en', 'ja')),
+    level text NOT NULL,
+    sort_order integer NOT NULL,
+    headword text NOT NULL,
+    reading text,
+    ipa text,
+    pos text,
+    meaning_ko text,
+    meaning_en text,
+    payload jsonb NOT NULL,
+    PRIMARY KEY (track, external_id)
+);
+
+CREATE INDEX IF NOT EXISTS vocab_entries_track_order_idx
+    ON vocab_entries (track, sort_order);
+
+CREATE INDEX IF NOT EXISTS vocab_entries_track_level_order_idx
+    ON vocab_entries (track, level, sort_order);
+
+CREATE INDEX IF NOT EXISTS vocab_entries_headword_lower_idx
+    ON vocab_entries (track, lower(headword));
+
+CREATE TABLE IF NOT EXISTS vocab_progress (
+    user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    track text NOT NULL,
+    external_id text NOT NULL,
+    completed_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, track, external_id),
+    FOREIGN KEY (track, external_id) REFERENCES vocab_entries (track, external_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS review_vocab (
+    user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    track text NOT NULL,
+    external_id text NOT NULL,
+    saved_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, track, external_id),
+    FOREIGN KEY (track, external_id) REFERENCES vocab_entries (track, external_id) ON DELETE CASCADE
+);

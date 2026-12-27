@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { t } from "../services/appLanguage";
 import { languageName, type Language } from "../services/lessons";
 import { reviewKey, type SavedExpression } from "../services/review";
+import { vocabReviewKey, type SavedVocabItem } from "../services/vocabCatalog";
 import {
+  courseForTrack,
+  formatVocabLevel,
+  vocabularyCourseName,
   vocabularyLanguages,
   type VocabularyLanguage,
 } from "../services/vocabularyCourses";
@@ -14,22 +18,34 @@ const props = withDefaults(
     items?: SavedExpression[];
     loading?: boolean;
     error?: string;
+    vocabItems?: SavedVocabItem[];
+    vocabLoading?: boolean;
+    vocabError?: string;
     signedOut?: boolean;
   }>(),
-  { mode: "hub", items: () => [] },
+  {
+    mode: "hub",
+    items: () => [],
+    vocabItems: () => [],
+  },
 );
 const filter = defineModel<Language | "all">("filter", { default: "all" });
+const vocabularyFilter = defineModel<VocabularyLanguage | "all">(
+  "vocabFilter",
+  { default: "all" },
+);
 const emit = defineEmits<{
   select: [kind: "vocabulary" | "expression"];
   library: [];
   browse: [language: Language];
   browseVocabulary: [language: VocabularyLanguage | "all"];
   retry: [];
+  retryVocab: [];
   open: [item: SavedExpression];
+  openVocab: [item: SavedVocabItem];
 }>();
 
 const expressionLanguages = ["en", "ja", "zh"] as const;
-const vocabularyFilter = ref<VocabularyLanguage | "all">("all");
 
 const selectedLanguage = computed(() =>
   filter.value === "all" || props.signedOut ? "" : languageName(filter.value),
@@ -55,6 +71,19 @@ const visibleItems = computed(() =>
     (item) => filter.value === "all" || item.language === filter.value,
   ),
 );
+
+const visibleVocabItems = computed(() =>
+  props.vocabItems.filter(
+    (item) =>
+      vocabularyFilter.value === "all" ||
+      item.language === vocabularyFilter.value,
+  ),
+);
+
+function vocabBadge(item: SavedVocabItem): string {
+  const course = vocabularyCourseName(courseForTrack(item.track));
+  return `${course} · ${formatVocabLevel(item.level)}`;
+}
 </script>
 
 <template>
@@ -112,7 +141,31 @@ const visibleItems = computed(() =>
         >{{ languageName(option) }}</button>
       </div>
 
-      <div class="review-empty-card">
+      <div v-if="vocabLoading && !vocabItems.length" class="review-items" role="status">
+        <span class="sr-only">{{ t("Loading your review list") }}</span>
+        <div v-for="row in 3" :key="row" class="review-row review-skeleton" aria-hidden="true">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      </div>
+
+      <div v-if="vocabError" class="error" role="alert">
+        <p>{{ t(vocabError) }}</p>
+        <button class="secondary" type="button" :disabled="vocabLoading" @click="$emit('retryVocab')">{{ t("Try again") }}</button>
+      </div>
+
+      <ul v-if="visibleVocabItems.length" class="review-items">
+        <li v-for="item in visibleVocabItems" :key="vocabReviewKey(item)" class="review-row">
+          <button class="review-open" type="button" @click="$emit('openVocab', item)">
+            <strong :lang="item.language">{{ item.headword }}</strong>
+            <small v-if="item.meaningKo || item.meaningEn" class="muted" :lang="item.meaningKo ? 'ko' : 'en'">
+              {{ item.meaningKo || item.meaningEn }} · {{ vocabBadge(item) }}
+            </small>
+          </button>
+        </li>
+      </ul>
+
+      <div v-else-if="!vocabLoading && !vocabError" class="review-empty-card">
         <h2>
           {{
             selectedVocabularyLanguage
@@ -121,7 +174,7 @@ const visibleItems = computed(() =>
           }}
         </h2>
         <p v-if="signedOut" class="muted">{{ t("Sign in to see your review list.") }}</p>
-        <p v-else class="muted">{{ t("Vocabulary you study will appear here.") }}</p>
+        <p v-else class="muted">{{ t("Reach the end of any word detail page to add it here automatically.") }}</p>
         <button class="primary review-empty-cta" type="button" @click="browseVocabularySection">
           <svg class="review-empty-cta-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path v-if="signedOut" d="M15 4h5v16h-5M9 8l4 4-4 4M3 12h10" />

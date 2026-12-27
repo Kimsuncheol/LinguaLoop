@@ -1,7 +1,8 @@
 import { onUnmounted, ref, watch } from "vue";
 import type { Lesson } from "./lessons";
+import type { VocabEntry } from "./vocabCatalog";
 
-export function useLessonAudio(lesson: () => Lesson) {
+export function useClipAudio(basePath: () => string) {
   const active = ref<string>();
   const failed = ref(false);
   let player: HTMLAudioElement | undefined;
@@ -23,8 +24,7 @@ export function useLessonAudio(lesson: () => Lesson) {
     failed.value = false;
     if (wasActive) return;
 
-    const { language, id } = lesson();
-    const audio = new Audio(`/api/lessons/${language}/${encodeURIComponent(id)}/audio/${clip}`);
+    const audio = new Audio(`${basePath()}/${clip}`);
     player = audio;
     active.value = clip;
     audio.onended = stop;
@@ -42,11 +42,25 @@ export function useLessonAudio(lesson: () => Lesson) {
     }
   }
 
-  watch(() => [lesson().language, lesson().id], () => {
+  watch(basePath, () => {
     stop();
     failed.value = false;
   });
   onUnmounted(stop);
 
   return { active, failed, play };
+}
+
+export function useLessonAudio(lesson: () => Lesson) {
+  return useClipAudio(() => {
+    const { language, id } = lesson();
+    return `/api/lessons/${language}/${encodeURIComponent(id)}/audio`;
+  });
+}
+
+export function useVocabAudio(entry: () => VocabEntry) {
+  return useClipAudio(() => {
+    const { track, id } = entry();
+    return `/api/vocab/${encodeURIComponent(track)}/${encodeURIComponent(id)}/audio`;
+  });
 }
