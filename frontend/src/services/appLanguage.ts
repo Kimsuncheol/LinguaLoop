@@ -52,6 +52,8 @@ const korean: Record<string, string> = {
   'Browse {language} lessons': '{language} 레슨 둘러보기',
   'Remove {expression} from review': '복습 목록에서 {expression} 삭제',
   'Sign in to see your review list.': '복습 목록을 보려면 로그인하세요.',
+  'Sign in required': '로그인이 필요합니다',
+  'Sign in to save and review your studied vocabulary and expressions.': '학습한 어휘와 표현을 저장하고 복습하려면 로그인하세요.',
   'Nothing saved yet': '아직 저장한 표현이 없습니다',
   'Unable to load your review list.': '복습 목록을 불러오지 못했습니다.',
   'Unable to update your review list.': '복습 목록을 업데이트하지 못했습니다.',

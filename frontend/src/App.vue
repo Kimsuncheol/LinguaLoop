@@ -43,10 +43,11 @@ function readGuestPanel(): PanelView | null {
     case 'settings':
     case 'appearance':
     case 'app-language':
+      return value;
     case 'review':
     case 'review-vocabulary':
     case 'review-expression':
-      return value;
+      return 'review';
     default: return null;
   }
 }
@@ -117,6 +118,9 @@ async function session() {
     const account = await currentSession();
     user.value = account.user;
     googleSignIn.value = account.googleSignIn;
+    if (account.user && guestPanel.value === 'review') {
+      guestPanel.value = null;
+    }
   } catch (cause) {
     error.value = (cause as Error).message;
   } finally {
@@ -225,14 +229,13 @@ async function signOut() {
       <AppLanguage v-if="guestPanel === 'app-language'" />
       <AppearanceView v-else-if="guestPanel === 'appearance'" />
       <SettingsView v-else-if="guestPanel === 'settings'" @open="openPanel" />
+      <LoadingSkeleton v-else-if="loading" library :saved-view="initialLibraryView" :label="t('Loading your session')" />
       <ReviewView
-        v-else-if="guestPanel === 'review' || guestPanel === 'review-vocabulary' || guestPanel === 'review-expression'"
-        :mode="guestPanel === 'review-vocabulary' ? 'vocabulary' : guestPanel === 'review-expression' ? 'expression' : 'hub'"
+        v-else-if="!user && guestPanel === 'review'"
         signed-out
-        @select="(kind) => openPanel(kind === 'vocabulary' ? 'review-vocabulary' : 'review-expression')"
+        :google-sign-in="googleSignIn"
         @library="goHome"
       />
-      <LoadingSkeleton v-else-if="loading" library :saved-view="initialLibraryView" :label="t('Loading your session')" />
       <div v-else-if="error" role="alert" class="error">
         <p>{{ t(error) }}</p>
         <button class="secondary" @click="session">{{ t("Try again") }}</button>

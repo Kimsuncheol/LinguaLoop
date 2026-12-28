@@ -1,4 +1,4 @@
 {
-  "message": "The Vocabulary Day grid now displays at least 4 columns on mobile and expands on larger screens.",
-  "messageKo": "어휘 Day 선택 화면이 모바일을 포함한 모든 화면에서 최소 4열 그리드로 표시됩니다."
+  "message": "Review now prompts signed-out visitors to sign in before accessing Vocabulary and Expression review lists.",
+  "messageKo": "복습 화면은 로그인 후 어휘 및 표현 복습 목록을 이용할 수 있도록 안내합니다."
 }

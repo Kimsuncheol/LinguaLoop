@@ -69,6 +69,11 @@ test('Google sign-in appears alongside Kakao when enabled', async ({ page }) => 
   await page.reload();
   await expect(kakao).toBeVisible();
   await expect(google).toHaveAttribute('href', '/api/auth/google/login');
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Review' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in required', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Review categories' })).toHaveCount(0);
+  await expect(kakao).toHaveAttribute('href', '/api/auth/kakao/login');
+  await expect(google).toHaveAttribute('href', '/api/auth/google/login');
   await google.click();
   await expect(page).toHaveURL(/\/api\/auth\/google\/login$/);
 });
@@ -290,10 +295,17 @@ for (const signedIn of [false, true]) {
     await expect(preferences.getByRole('button', { name: 'App language English' })).toBeVisible();
     await tab('Review').click();
     await expect(tab('Review')).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('navigation', { name: 'Review categories' }).locator('.language-card')).toHaveText(['Vocabulary', 'Expression']);
-    await page.getByRole('navigation', { name: 'Review categories' }).getByRole('button', { name: 'Expression', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Nothing saved yet' })).toBeVisible();
-    await page.getByRole('button', { name: signedIn ? 'Browse library' : 'Back to sign in' }).click();
+    if (signedIn) {
+      await expect(page.getByRole('navigation', { name: 'Review categories' }).locator('.language-card')).toHaveText(['Vocabulary', 'Expression']);
+      await page.getByRole('navigation', { name: 'Review categories' }).getByRole('button', { name: 'Expression', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Nothing saved yet' })).toBeVisible();
+      await page.getByRole('button', { name: 'Browse library' }).click();
+    } else {
+      await expect(page.getByRole('navigation', { name: 'Review categories' })).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Sign in required', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Continue with KakaoTalk →', exact: true })).toHaveAttribute('href', '/api/auth/kakao/login');
+      await tab('Library').click();
+    }
     await expect(tab('Library')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator(signedIn ? '.dashboard-view' : '.welcome')).toBeVisible();
     await expect(page.getByRole('banner')).toBeVisible();

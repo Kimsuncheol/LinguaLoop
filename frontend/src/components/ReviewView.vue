@@ -22,6 +22,7 @@ const props = withDefaults(
     vocabLoading?: boolean;
     vocabError?: string;
     signedOut?: boolean;
+    googleSignIn?: boolean;
   }>(),
   {
     mode: "hub",
@@ -89,9 +90,24 @@ function vocabBadge(item: SavedVocabItem): string {
 <template>
   <section
     class="view"
-    :class="mode === 'hub' ? 'dashboard-view' : 'review-view'"
+    :class="!signedOut && mode === 'hub' ? 'dashboard-view' : 'review-view'"
   >
-    <template v-if="mode === 'hub'">
+    <template v-if="signedOut">
+      <h1 tabindex="-1">{{ t("Review") }}</h1>
+      <div class="review-empty-card review-signin-card">
+        <h2>{{ t("Sign in required") }}</h2>
+        <p class="muted">{{ t("Sign in to save and review your studied vocabulary and expressions.") }}</p>
+        <div class="sign-in-options review-signin-options">
+          <a class="kakao" href="/api/auth/kakao/login">{{ t("Continue with KakaoTalk →") }}</a>
+          <a v-if="googleSignIn" class="google-sign-in" href="/api/auth/google/login">
+            <img src="/google-sign-in-icon.png" alt="" width="20" height="20" />
+            {{ t("Continue with Google") }}
+          </a>
+        </div>
+      </div>
+    </template>
+
+    <template v-else-if="mode === 'hub'">
       <h1 tabindex="-1">{{ t("Review") }}</h1>
       <p class="muted">{{ t("Choose a category to review.") }}</p>
       <nav class="language-grid" :aria-label="t('Review categories')">
@@ -173,18 +189,16 @@ function vocabBadge(item: SavedVocabItem): string {
               : t("No saved vocabulary yet")
           }}
         </h2>
-        <p v-if="signedOut" class="muted">{{ t("Sign in to see your review list.") }}</p>
-        <p v-else class="muted">{{ t("Reach the end of any word detail page to add it here automatically.") }}</p>
+        <p class="muted">{{ t("Reach the end of any word detail page to add it here automatically.") }}</p>
         <button class="primary review-empty-cta" type="button" @click="browseVocabularySection">
           <svg class="review-empty-cta-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path v-if="signedOut" d="M15 4h5v16h-5M9 8l4 4-4 4M3 12h10" />
-            <path v-else d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14" />
+            <path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14" />
           </svg>
           <span>
             {{
               selectedVocabularyLanguage
                 ? t("Browse {language} vocabulary", { language: selectedVocabularyLanguage })
-                : t(signedOut ? "Back to sign in" : "Browse vocabulary")
+                : t("Browse vocabulary")
             }}
           </span>
           <svg class="review-empty-cta-arrow" viewBox="0 0 24 24" aria-hidden="true">
@@ -233,15 +247,13 @@ function vocabBadge(item: SavedVocabItem): string {
 
       <div v-else-if="!loading && !error" class="review-empty-card">
         <h2>{{ selectedLanguage ? t("No {language} expressions yet", { language: selectedLanguage }) : t("Nothing saved yet") }}</h2>
-        <p v-if="signedOut" class="muted">{{ t("Sign in to see your review list.") }}</p>
-        <p v-else-if="selectedLanguage" class="muted">{{ t("Reach the end of any {language} lesson to add it here automatically.", { language: selectedLanguage }) }}</p>
+        <p v-if="selectedLanguage" class="muted">{{ t("Reach the end of any {language} lesson to add it here automatically.", { language: selectedLanguage }) }}</p>
         <p v-else class="muted">{{ t("Reach the end of a lesson to add it here automatically.") }}</p>
         <button class="primary review-empty-cta" type="button" @click="browseLibrary">
           <svg class="review-empty-cta-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path v-if="signedOut" d="M15 4h5v16h-5M9 8l4 4-4 4M3 12h10" />
-            <path v-else d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14" />
+            <path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14" />
           </svg>
-          <span>{{ selectedLanguage ? t("Browse {language} lessons", { language: selectedLanguage }) : t(signedOut ? "Back to sign in" : "Browse library") }}</span>
+          <span>{{ selectedLanguage ? t("Browse {language} lessons", { language: selectedLanguage }) : t("Browse library") }}</span>
           <svg class="review-empty-cta-arrow" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 12h14m-6-6 6 6-6 6" />
           </svg>
